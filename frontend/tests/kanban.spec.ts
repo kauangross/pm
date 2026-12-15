@@ -15,6 +15,8 @@ const addCard = async (target: Locator, title: string, details = "") => {
   await expect(target.getByText(title)).toBeVisible();
 };
 
+const moveSaved = (page: Page) => page.waitForResponse((response) => response.url().endsWith("/move"));
+
 const drag = async (page: Page, source: Locator, target: Locator) => {
   const from = await source.boundingBox();
   const to = await target.boundingBox();
@@ -24,7 +26,9 @@ const drag = async (page: Page, source: Locator, target: Locator) => {
   await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
   await page.mouse.down();
   await page.mouse.move(to.x + to.width / 2, to.y + 80, { steps: 12 });
+  const saved = moveSaved(page);
   await page.mouse.up();
+  await saved;
 };
 
 test("loads the kanban board", async ({ page }) => {
@@ -89,7 +93,9 @@ test("moves a card with the keyboard", async ({ page }) => {
     await page.keyboard.press("ArrowRight");
     await expect(announcement).toHaveText(overTarget, { timeout: 1000 });
   }).toPass();
+  const saved = moveSaved(page);
   await page.keyboard.press("Space");
+  await saved;
   await expect(target.getByText("Keyboard card")).toBeVisible();
 
   await page.reload();

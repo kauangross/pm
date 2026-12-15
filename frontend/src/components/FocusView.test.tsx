@@ -4,11 +4,23 @@ import { FocusView } from "@/components/FocusView";
 import { toISODate, type FocusCard } from "@/lib/kanban";
 import { mockBoardResponses, sentRequests, testBoard } from "@/test/api";
 
-const item = (id: string, title: string, dueDate: string | null, boardTitle = "Roadmap"): FocusCard => ({
+const inDays = (days: number) => {
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  return toISODate(date);
+};
+
+const item = (
+  id: string,
+  title: string,
+  dueDate: string | null,
+  boardTitle = "Roadmap",
+  priority: FocusCard["priority"] = "high"
+): FocusCard => ({
   id,
   title,
   details: "",
-  priority: "high",
+  priority,
   dueDate,
   boardId: boardTitle === "Roadmap" ? "board-1" : "board-2",
   boardTitle,
@@ -21,6 +33,8 @@ const focus = [
   item("card-2", "Write post", toISODate(new Date()), "Blog"),
   item("card-3", "Plan Q1", "2099-01-20"),
   item("card-4", "Fix login", null),
+  item("card-5", "Book flights", inDays(3), "Roadmap", "medium"),
+  item("card-6", "Pack bags", "2099-02-01", "Roadmap", "low"),
 ];
 
 const section = (name: string) => screen.getByRole("region", { name });
@@ -35,8 +49,10 @@ describe("FocusView", () => {
     expect(await within(await screen.findByRole("region", { name: "Overdue" })).findByText("Renew domain")).toBeInTheDocument();
     expect(within(section("Today")).getByText("Write post")).toBeInTheDocument();
     expect(within(section("Today")).getByRole("button", { name: "Blog · Backlog" })).toBeInTheDocument();
-    expect(within(section("Upcoming")).getByText("Plan Q1")).toBeInTheDocument();
-    expect(within(section("High priority, no date")).getByText("Fix login")).toBeInTheDocument();
+    expect(within(section("Next 7 days")).getByText("Book flights")).toBeInTheDocument();
+    expect(within(section("High priority")).getByText("Plan Q1")).toBeInTheDocument();
+    expect(within(section("High priority")).getByText("Fix login")).toBeInTheDocument();
+    expect(screen.queryByText("Pack bags")).not.toBeInTheDocument();
   });
 
   it("marks a card done by moving it to its board's last column", async () => {
@@ -71,7 +87,7 @@ describe("FocusView", () => {
   });
 
   it("says when nothing is urgent", async () => {
-    mockBoardResponses([]);
+    mockBoardResponses([item("card-6", "Pack bags", "2099-02-01", "Roadmap", "low")]);
     render(<FocusView onOpenBoard={() => {}} />);
     expect(await screen.findByText("Nothing urgent")).toBeInTheDocument();
   });

@@ -16,6 +16,8 @@ export const FocusView = ({ onOpenBoard }: FocusViewProps) => {
     api.getFocus().then(setCards);
   }, []);
 
+  const groups = cards && focusGroups(cards, toISODate(new Date()));
+
   const complete = async (card: FocusCard) => {
     setFailed(false);
     try {
@@ -40,59 +42,58 @@ export const FocusView = ({ onOpenBoard }: FocusViewProps) => {
             </p>
           )}
         </div>
-        {cards?.length === 0 && (
+        {groups?.length === 0 && (
           <div className="animate-rise rounded-3xl bg-black/[0.025] px-6 py-14 text-center">
             <p className="text-lg font-semibold tracking-tight">Nothing urgent</p>
             <p className="mt-1 text-sm text-muted">
-              Cards with a due date or high priority show up here until they are done.
+              Cards due in the next 7 days, overdue or with high priority show up here until they are done.
             </p>
           </div>
         )}
-        {cards &&
-          focusGroups(cards, toISODate(new Date())).map((group, index) => (
-            <section
-              key={group.title}
-              aria-label={group.title}
-              style={{ animationDelay: `${80 + index * 70}ms` }}
-              className="mb-8 animate-rise"
-            >
-              <h3 className="mb-3 flex items-center gap-2 px-1 text-[15px] font-semibold tracking-tight">
-                {group.title}
-                <span className="rounded-full bg-black/[0.05] px-2 py-0.5 text-xs font-medium text-muted">
-                  {group.cards.length}
-                </span>
-              </h3>
-              <ul className="space-y-2.5">
-                {group.cards.map((card) => (
-                  <li
-                    key={card.id}
-                    className="flex items-start gap-3 rounded-2xl bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_14px_rgba(0,0,0,0.04)]"
+        {groups?.map((group, index) => (
+          <section
+            key={group.title}
+            aria-label={group.title}
+            style={{ animationDelay: `${80 + index * 70}ms` }}
+            className="mb-8 animate-rise"
+          >
+            <h3 className="mb-3 flex items-center gap-2 px-1 text-[15px] font-semibold tracking-tight">
+              {group.title}
+              <span className="rounded-full bg-black/[0.05] px-2 py-0.5 text-xs font-medium text-muted">
+                {group.cards.length}
+              </span>
+            </h3>
+            <ul className="space-y-2.5">
+              {group.cards.map((card) => (
+                <li
+                  key={card.id}
+                  className="flex items-start gap-3 rounded-2xl bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_14px_rgba(0,0,0,0.04)]"
+                >
+                  <button
+                    type="button"
+                    onClick={() => complete(card)}
+                    aria-label={`Mark ${card.title} done`}
+                    className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-line text-transparent transition hover:border-primary hover:text-primary"
                   >
-                    <button
-                      type="button"
-                      onClick={() => complete(card)}
-                      aria-label={`Mark ${card.title} done`}
-                      className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-line text-transparent transition hover:border-primary hover:text-primary"
-                    >
-                      <Icon path={icons.check} className="h-3 w-3" />
-                    </button>
-                    <div className="min-w-0 flex-1">
-                      <h4 className="text-sm font-semibold tracking-tight text-ink">{card.title}</h4>
-                      {card.details && <p className="mt-1 text-[13px] leading-5 text-muted">{card.details}</p>}
-                      <CardBadges card={card} />
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => onOpenBoard(card.boardId)}
-                      className="shrink-0 rounded-full px-2.5 py-1 text-xs text-muted transition hover:bg-black/5 hover:text-primary"
-                    >
-                      {card.boardTitle} · {card.columnTitle}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
+                    <Icon path={icons.check} className="h-3 w-3" />
+                  </button>
+                  <div className="min-w-0 flex-1">
+                    <h4 className="text-sm font-semibold tracking-tight text-ink">{card.title}</h4>
+                    {card.details && <p className="mt-1 text-[13px] leading-5 text-muted">{card.details}</p>}
+                    <CardBadges card={card} />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onOpenBoard(card.boardId)}
+                    className="shrink-0 rounded-full px-2.5 py-1 text-xs text-muted transition hover:bg-black/5 hover:text-primary"
+                  >
+                    {card.boardTitle} · {card.columnTitle}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
       </div>
     </main>
   );

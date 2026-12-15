@@ -25,6 +25,7 @@ test("focus gathers urgent cards from every board and completes them", async ({ 
   const nav = page.getByRole("navigation", { name: "Boards" });
   await addCard(columns(page).first(), "Overdue invoice", "medium", "2020-01-10");
   await addCard(columns(page).first(), "Someday idea", "low");
+  await addCard(columns(page).first(), "Trip next year", "medium", "2099-05-01");
 
   await nav.getByRole("button", { name: /new board/i }).click();
   await nav.getByLabel("Board name").fill("Home");
@@ -35,8 +36,9 @@ test("focus gathers urgent cards from every board and completes them", async ({ 
   await nav.getByRole("button", { name: "Focus" }).click();
   const overdue = page.getByRole("region", { name: "Overdue" });
   await expect(overdue.getByText("Overdue invoice")).toBeVisible();
-  await expect(page.getByRole("region", { name: "High priority, no date" }).getByText("Fix the sink")).toBeVisible();
+  await expect(page.getByRole("region", { name: "High priority" }).getByText("Fix the sink")).toBeVisible();
   await expect(page.getByText("Someday idea")).toHaveCount(0);
+  await expect(page.getByText("Trip next year")).toHaveCount(0);
 
   await page.getByRole("button", { name: "Mark Overdue invoice done" }).click();
   await expect(overdue).toHaveCount(0);

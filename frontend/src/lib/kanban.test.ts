@@ -1,4 +1,4 @@
-import { dueStatus, focusGroups, moveCard, toISODate, type Column, type FocusCard } from "@/lib/kanban";
+import { dueStatus, focusGroups, moveCard, toISODate, type Column, type FocusCard, type Priority } from "@/lib/kanban";
 
 describe("moveCard", () => {
   const baseColumns: Column[] = [
@@ -50,11 +50,11 @@ describe("due dates", () => {
 });
 
 describe("focusGroups", () => {
-  const focusCard = (id: string, dueDate: string | null): FocusCard => ({
+  const focusCard = (id: string, dueDate: string | null, priority: Priority = "high"): FocusCard => ({
     id,
     title: id,
     details: "",
-    priority: "high",
+    priority,
     dueDate,
     boardId: "board-1",
     boardTitle: "Board",
@@ -62,19 +62,27 @@ describe("focusGroups", () => {
     doneColumnId: "col-5",
   });
 
-  it("groups cards by urgency, keeping their order and skipping empty groups", () => {
+  it("groups by urgency, keeps the order, and leaves out what is not urgent", () => {
     const cards = [
-      focusCard("card-1", "2027-01-01"),
-      focusCard("card-2", "2027-01-04"),
-      focusCard("card-3", "2027-01-09"),
-      focusCard("card-4", null),
-      focusCard("card-5", "2027-01-02"),
+      focusCard("card-1", "2027-01-01", "low"),
+      focusCard("card-2", "2027-01-05", "none"),
+      focusCard("card-3", "2027-01-12", "medium"),
+      focusCard("card-4", "2027-01-13", "medium"),
+      focusCard("card-5", "2027-03-01"),
+      focusCard("card-6", null),
+      focusCard("card-7", "2027-01-04", "none"),
     ];
     const groups = focusGroups(cards, "2027-01-05");
     expect(groups.map((group) => [group.title, group.cards.map((card) => card.id)])).toEqual([
-      ["Overdue", ["card-1", "card-2", "card-5"]],
-      ["Upcoming", ["card-3"]],
-      ["High priority, no date", ["card-4"]],
+      ["Overdue", ["card-1", "card-7"]],
+      ["Today", ["card-2"]],
+      ["Next 7 days", ["card-3"]],
+      ["High priority", ["card-5", "card-6"]],
     ]);
+  });
+
+  it("counts the next 7 days across a month end", () => {
+    const groups = focusGroups([focusCard("card-1", "2027-02-04", "low")], "2027-01-28");
+    expect(groups.map((group) => group.title)).toEqual(["Next 7 days"]);
   });
 });

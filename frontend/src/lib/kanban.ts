@@ -69,15 +69,29 @@ export type FocusCard = Card & {
   doneColumnId: string;
 };
 
+const addDays = (isoDate: string, days: number) => {
+  const date = new Date(`${isoDate}T00:00`);
+  date.setDate(date.getDate() + days);
+  return toISODate(date);
+};
+
 export const focusGroups = (cards: FocusCard[], today: string) => {
+  const weekEnd = addDays(today, 7);
   const groups = {
     overdue: { title: "Overdue", cards: [] as FocusCard[] },
     today: { title: "Today", cards: [] as FocusCard[] },
-    upcoming: { title: "Upcoming", cards: [] as FocusCard[] },
-    undated: { title: "High priority, no date", cards: [] as FocusCard[] },
+    week: { title: "Next 7 days", cards: [] as FocusCard[] },
+    important: { title: "High priority", cards: [] as FocusCard[] },
   };
   for (const card of cards) {
-    groups[card.dueDate ? dueStatus(card.dueDate, today) : "undated"].cards.push(card);
+    const status = card.dueDate ? dueStatus(card.dueDate, today) : null;
+    if (status === "overdue" || status === "today") {
+      groups[status].cards.push(card);
+    } else if (status === "upcoming" && card.dueDate! <= weekEnd) {
+      groups.week.cards.push(card);
+    } else if (card.priority === "high") {
+      groups.important.cards.push(card);
+    }
   }
   return Object.values(groups).filter((group) => group.cards.length > 0);
 };
