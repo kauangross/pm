@@ -24,7 +24,7 @@ FastAPI app managed with uv (Python 3.15). Runs in Docker on port 8000.
 - `GET /api/boards` - the user's boards, `[{id, title}]` in creation order
 - `POST /api/boards` - `{title}` (1 to 80 characters); creates a board with the 5 default columns, returns the list (201)
 - `POST /api/boards/plan` - `{goal}` (1 to 1000 characters); the AI plans a board (title and cards in Backlog), returns the list (201) with the new board last; 502 if the model fails, and then nothing is created
-- `GET /api/focus` - the user's open cards (not in their board's last column) that have a due date or high priority, across all boards: `[{id, title, details, priority, dueDate, boardId, boardTitle, columnTitle, doneColumnId}]`, ordered by due date (undated last), then priority. Moving a card to `doneColumnId` completes it
+- `GET /api/focus` - the user's open cards (not in their board's last column) that have a due date or high priority, across all boards: `[{id, title, details, priority, dueDate, boardId, boardTitle, columnTitle, doneColumnId}]`, ordered by due date (undated last), then priority. Moving a card to `doneColumnId` completes it. The frontend decides what is urgent by the local date (see `focusGroups`)
 - `GET /api/boards/{id}` - the full board
 - `PATCH /api/boards/{id}` - `{title}`; returns the list
 - `DELETE /api/boards/{id}` - deletes the board and its cards, returns the list; 409 for the user's last board

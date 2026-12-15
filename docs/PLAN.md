@@ -314,3 +314,12 @@ Each defect was reproduced by a test that failed before the fix.
 - [x] Usernames were case sensitive, so `Ana` and `ana` could be two accounts. A unique index on `username COLLATE NOCASE` and a case-insensitive lookup make them one; checked on a copy of the real database, where the lookup uses the index
 - [x] Expired sessions stayed in the table forever; creating a session now deletes them
 - [x] Backend 84 passed (3 live skipped without the key), 99% coverage; frontend 53 unit tests, 92% coverage; 15 e2e tests
+
+### End-to-end check on real data
+
+- [x] Ran the current image on a copy of the real `pm-data` database (port 8002, separate volume, removed afterwards) with the API key: the version 0 database migrated with its board and cards, sign in ignored case, the chat set priority and due dates, Plan with AI built boards in English and Portuguese, and Focus listed cards from both boards
+- [x] Focus was flooded after planning a long project: every dated card showed up, down to tasks months away. Focus now shows overdue, today and the next 7 days, plus high priority cards whatever their date; the rest stays on the board (`focusGroups`, tested across a month end)
+- [x] The keyboard e2e test failed once. The trace showed the `/move` request with no response and the reload 53 ms after it: the test reloaded while the optimistic move was still saving. Drags in the e2e tests now wait for the `/move` response, which also covers two other tests with the same race
+- [x] Later e2e failures lasted exactly as long as macOS sleeps on battery (521 s and 934 s in `pmset -g log`), at the second the requests stopped; not a code issue. 3 clean runs of 15 tests with the final code
+- [ ] Open: one board planned from an English goal came back in Spanish (1 of 4 live plans; the other 3 matched the goal's language). Not measured further because the OpenRouter credits ran out (402), so the prompt is unchanged; measure with repeated live plans before changing it
+- [x] Backend 84 passed (3 live), 99% coverage; frontend 54 unit tests, 92% coverage; 15 e2e tests

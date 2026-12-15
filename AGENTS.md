@@ -8,7 +8,7 @@ This project is building a Project Management App. Key features:
 - The Kanban board has fixed columns that can be renamed
 - The cards on the Kanban board can be added, edited, deleted and moved with drag and drop; a card can have a priority and a due date, and a column a WIP limit
 - There is an AI chat feature in a sidebar; the AI is able to create / edit / move / delete one or more cards, including their priority and due date
-- A Focus view lists what needs attention across all boards (overdue, due today, upcoming, high priority) and can mark cards done
+- A Focus view lists what needs attention across all boards (overdue, due today, due in the next 7 days, high priority) and can mark cards done
 - The AI can plan a new board from a goal: a title and an ordered list of cards with priorities and due dates up to the goal's deadline
 
 ## Limitations
