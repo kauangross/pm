@@ -7,7 +7,7 @@ import { mockBoardResponses, sentRequests, summaryOf, testBoard } from "@/test/a
 const sideBoard: BoardData = {
   id: "board-2",
   title: "Side project",
-  columns: [{ id: "col-9", title: "Ideas", cardIds: [] }],
+  columns: [{ id: "col-9", title: "Ideas", wipLimit: null, cardIds: [] }],
   cards: {},
 };
 

@@ -131,3 +131,24 @@ test("moves a card into an empty column", async ({ page }) => {
   await page.reload();
   await expect(emptyColumn.getByText("Into empty column")).toBeVisible();
 });
+
+test("priority, due date and WIP limit persist after reload", async ({ page }) => {
+  const target = column(page, 4);
+  await target.getByRole("button", { name: /add a card/i }).click();
+  await target.getByPlaceholder("Card title").fill("Planned card");
+  await target.getByLabel("Priority").selectOption("high");
+  await target.getByLabel("Due date").fill("2099-06-30");
+  await target.getByRole("button", { name: /add card/i }).click();
+  const card = target.locator("article", { hasText: "Planned card" });
+  await expect(card.getByText("high")).toBeVisible();
+  await expect(card.getByText("Due Jun 30")).toBeVisible();
+
+  await target.getByRole("button", { name: /set WIP limit/ }).click();
+  await target.getByLabel("WIP limit").fill("1");
+  await target.getByLabel("WIP limit").press("Enter");
+  await page.waitForResponse((response) => response.url().includes("/api/columns/"));
+
+  await page.reload();
+  await expect(card.getByText("Due Jun 30")).toBeVisible();
+  await expect(target.getByRole("button", { name: /of 1, set WIP limit/ })).toBeVisible();
+});

@@ -70,7 +70,7 @@ export const ChatSidebar = ({ boardId, open, onBoardChange }: ChatSidebarProps) 
             />
             <h3 className="mt-6 text-xl font-semibold tracking-tight">How can I help?</h3>
             <p className="mt-2 text-sm leading-6 text-muted">
-              Ask me to add, edit, move or delete cards on your board.
+              Ask me to add, move or delete cards, or to set their priorities and due dates.
             </p>
           </div>
         )}

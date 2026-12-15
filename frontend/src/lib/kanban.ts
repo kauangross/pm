@@ -1,12 +1,22 @@
-export type Card = {
-  id: string;
+export const PRIORITIES = ["none", "low", "medium", "high"] as const;
+
+export type Priority = (typeof PRIORITIES)[number];
+
+export type CardFields = {
   title: string;
   details: string;
+  priority: Priority;
+  dueDate: string | null;
+};
+
+export type Card = CardFields & {
+  id: string;
 };
 
 export type Column = {
   id: string;
   title: string;
+  wipLimit: number | null;
   cardIds: string[];
 };
 
@@ -41,3 +51,13 @@ export const moveCard = (columns: Column[], activeId: string, overId: string): C
     return column;
   });
 };
+
+export type DueStatus = "overdue" | "today" | "upcoming";
+
+export const toISODate = (date: Date) =>
+  [date.getFullYear(), date.getMonth() + 1, date.getDate()]
+    .map((part) => String(part).padStart(2, "0"))
+    .join("-");
+
+export const dueStatus = (dueDate: string, today: string): DueStatus =>
+  dueDate < today ? "overdue" : dueDate === today ? "today" : "upcoming";

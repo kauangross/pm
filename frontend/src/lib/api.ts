@@ -1,4 +1,4 @@
-import type { BoardData, BoardSummary } from "@/lib/kanban";
+import type { BoardData, BoardSummary, CardFields } from "@/lib/kanban";
 
 const send = (path: string, method = "GET", body?: unknown) =>
   fetch(path, {
@@ -58,14 +58,21 @@ export const deleteBoard = (boardId: string) =>
 
 export const getBoard = (boardId: string) => request(`/api/boards/${boardId}`);
 
-export const renameColumn = (columnId: string, title: string) =>
-  request(`/api/columns/${columnId}`, "PATCH", { title });
+export const updateColumn = (columnId: string, title: string, wipLimit: number | null) =>
+  request(`/api/columns/${columnId}`, "PATCH", { title, wip_limit: wipLimit });
 
-export const createCard = (columnId: string, title: string, details: string) =>
-  request("/api/cards", "POST", { column_id: columnId, title, details });
+const cardBody = ({ title, details, priority, dueDate }: CardFields) => ({
+  title,
+  details,
+  priority,
+  due_date: dueDate,
+});
 
-export const updateCard = (cardId: string, title: string, details: string) =>
-  request(`/api/cards/${cardId}`, "PATCH", { title, details });
+export const createCard = (columnId: string, card: CardFields) =>
+  request("/api/cards", "POST", { column_id: columnId, ...cardBody(card) });
+
+export const updateCard = (cardId: string, card: CardFields) =>
+  request(`/api/cards/${cardId}`, "PATCH", cardBody(card));
 
 export const moveCard = (cardId: string, columnId: string, position: number) =>
   request(`/api/cards/${cardId}/move`, "POST", { column_id: columnId, position });

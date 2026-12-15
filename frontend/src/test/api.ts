@@ -4,12 +4,12 @@ export const testBoard: BoardData = {
   id: "board-1",
   title: "Roadmap",
   columns: [
-    { id: "col-1", title: "Backlog", cardIds: ["card-1", "card-2"] },
-    { id: "col-2", title: "Done", cardIds: [] },
+    { id: "col-1", title: "Backlog", wipLimit: null, cardIds: ["card-1", "card-2"] },
+    { id: "col-2", title: "Done", wipLimit: null, cardIds: [] },
   ],
   cards: {
-    "card-1": { id: "card-1", title: "Align roadmap", details: "Draft themes." },
-    "card-2": { id: "card-2", title: "Gather signals", details: "" },
+    "card-1": { id: "card-1", title: "Align roadmap", details: "Draft themes.", priority: "none", dueDate: null },
+    "card-2": { id: "card-2", title: "Gather signals", details: "", priority: "none", dueDate: null },
   },
 };
 

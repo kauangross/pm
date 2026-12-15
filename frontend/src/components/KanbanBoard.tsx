@@ -145,9 +145,9 @@ export const KanbanBoard = ({ boardId, onRename }: KanbanBoardProps) => {
                     index={index}
                     column={column}
                     cards={column.cardIds.map((cardId) => board.cards[cardId])}
-                    onRename={(columnId, title) => save(api.renameColumn(columnId, title))}
-                    onAddCard={(columnId, title, details) => save(api.createCard(columnId, title, details))}
-                    onEditCard={(cardId, title, details) => save(api.updateCard(cardId, title, details))}
+                    onUpdate={(title, wipLimit) => save(api.updateColumn(column.id, title, wipLimit))}
+                    onAddCard={(card) => save(api.createCard(column.id, card))}
+                    onEditCard={(cardId, card) => save(api.updateCard(cardId, card))}
                     onDeleteCard={(cardId) => save(api.deleteCard(cardId))}
                   />
                 ))}

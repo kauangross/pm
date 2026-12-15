@@ -2,13 +2,14 @@ import { useCallback, useState } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import clsx from "clsx";
-import type { Card } from "@/lib/kanban";
+import type { Card, CardFields } from "@/lib/kanban";
+import { CardBadges } from "@/components/CardBadges";
 import { CardForm } from "@/components/CardForm";
 import { Icon, icons } from "@/components/styles";
 
 type KanbanCardProps = {
   card: Card;
-  onEdit: (cardId: string, title: string, details: string) => void;
+  onEdit: (cardId: string, card: CardFields) => void;
   onDelete: (cardId: string) => void;
 };
 
@@ -55,11 +56,10 @@ export const KanbanCard = ({ card, onEdit, onDelete }: KanbanCardProps) => {
     >
       {isEditing ? (
         <CardForm
-          initialTitle={card.title}
-          initialDetails={card.details}
+          initial={card}
           submitLabel="Save"
-          onSubmit={(title, details) => {
-            onEdit(card.id, title, details);
+          onSubmit={(fields) => {
+            onEdit(card.id, fields);
             setIsEditing(false);
           }}
           onCancel={() => setIsEditing(false)}
@@ -70,6 +70,7 @@ export const KanbanCard = ({ card, onEdit, onDelete }: KanbanCardProps) => {
           {card.details && (
             <p className="mt-1.5 text-[13px] leading-5 text-muted">{card.details}</p>
           )}
+          <CardBadges card={card} />
           <div className="absolute right-2 top-2 flex rounded-full bg-white opacity-0 transition duration-200 group-hover:opacity-100 focus-within:opacity-100">
             <button
               type="button"
