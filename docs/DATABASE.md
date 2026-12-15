@@ -26,10 +26,11 @@ CREATE TABLE IF NOT EXISTS boards (
 );
 
 CREATE TABLE IF NOT EXISTS columns (
-    id       INTEGER PRIMARY KEY,
-    board_id INTEGER NOT NULL REFERENCES boards(id) ON DELETE CASCADE,
-    title    TEXT NOT NULL,
-    position INTEGER NOT NULL
+    id        INTEGER PRIMARY KEY,
+    board_id  INTEGER NOT NULL REFERENCES boards(id) ON DELETE CASCADE,
+    title     TEXT NOT NULL,
+    position  INTEGER NOT NULL,
+    wip_limit INTEGER
 );
 
 CREATE TABLE IF NOT EXISTS cards (
@@ -37,7 +38,9 @@ CREATE TABLE IF NOT EXISTS cards (
     column_id INTEGER NOT NULL REFERENCES columns(id) ON DELETE CASCADE,
     title     TEXT NOT NULL,
     details   TEXT NOT NULL DEFAULT '',
-    position  INTEGER NOT NULL
+    position  INTEGER NOT NULL,
+    priority  TEXT NOT NULL DEFAULT 'none',
+    due_date  TEXT
 );
 ```
 
@@ -50,6 +53,8 @@ users 1──n sessions
 
 - `password_hash` is `scrypt$<salt>$<digest>` in hex (`backend/app/security.py`); passwords are never stored.
 - A session is a random token (the `session` cookie) valid for 30 days. Log out deletes it; an expired one is rejected. Sessions survive restarts.
+- `cards.priority` is `none`, `low`, `medium` or `high`; `cards.due_date` is an ISO date (`YYYY-MM-DD`) or NULL. Both are validated by the API, not by SQLite.
+- `columns.wip_limit` (1 to 99, or NULL for none) is a soft limit: the UI warns when a column holds more cards, but nothing is refused.
 - A user always keeps at least one board: deleting the last one returns 409. Deleting a board removes its columns and cards (cascade).
 
 ## Ordering
@@ -79,12 +84,12 @@ The API exposes ids as prefixed strings (`board-1`, `col-3`, `card-12`). The fro
   "id": "board-1",
   "title": "My board",
   "columns": [
-    { "id": "col-1", "title": "Backlog", "cardIds": ["card-1", "card-2"] },
-    { "id": "col-2", "title": "Discovery", "cardIds": [] }
+    { "id": "col-1", "title": "Backlog", "wipLimit": null, "cardIds": ["card-1", "card-2"] },
+    { "id": "col-2", "title": "Discovery", "wipLimit": 3, "cardIds": [] }
   ],
   "cards": {
-    "card-1": { "id": "card-1", "title": "Align roadmap themes", "details": "Draft quarterly themes." },
-    "card-2": { "id": "card-2", "title": "Gather customer signals", "details": "" }
+    "card-1": { "id": "card-1", "title": "Align roadmap themes", "details": "Draft quarterly themes.", "priority": "high", "dueDate": "2027-01-31" },
+    "card-2": { "id": "card-2", "title": "Gather customer signals", "details": "", "priority": "none", "dueDate": null }
   }
 }
 ```
@@ -102,6 +107,9 @@ Registering creates the user and a first board, "My board". Every new board gets
 The schema version is kept in `PRAGMA user_version`. On startup, in one transaction, `init_db()` migrates an older database, then runs the `CREATE TABLE IF NOT EXISTS` statements and sets the version.
 
 - Version 0 (the MVP: one board per user, `boards.user_id UNIQUE`, no passwords, sessions in memory) to 1: adds `users.password_hash` and sets it to the hash of `password` (the only password the MVP accepted), and rebuilds `boards` without `UNIQUE` and with a `title` ("My board"), keeping the ids. SQLite cannot drop a constraint, so the table is copied, dropped and renamed; this connection keeps foreign keys off, so dropping the old table does not cascade to columns and cards.
+- Version 1 to 2: adds `columns.wip_limit` (NULL), `cards.priority` (`none`) and `cards.due_date` (NULL).
+
+Migrations run in order from the stored version (`MIGRATIONS[version:]` in `db.py`), so a database at any older version is brought up to date.
 
 ## Database file
 

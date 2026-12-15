@@ -6,8 +6,8 @@ This project is building a Project Management App. Key features:
 - A user can create an account and sign in
 - A user has several Kanban boards, one per project, and can create, rename, switch between and delete them
 - The Kanban board has fixed columns that can be renamed
-- The cards on the Kanban board can be added, edited, deleted and moved with drag and drop
-- There is an AI chat feature in a sidebar; the AI is able to create / edit / move / delete one or more cards
+- The cards on the Kanban board can be added, edited, deleted and moved with drag and drop; a card can have a priority and a due date, and a column a WIP limit
+- There is an AI chat feature in a sidebar; the AI is able to create / edit / move / delete one or more cards, including their priority and due date
 
 ## Limitations
 
@@ -41,7 +41,8 @@ Minimal, Apple-inspired: neutral grays with a single blue accent.
 - Blue Primary: `#0071e3` (hover `#0077ed`) - buttons, links, focus rings, user chat bubbles
 - Surface: `#f5f5f7` - page background
 - Line: `#d2d2d7` - hairlines
-- Danger: `#e30000` - errors, delete hover
+- Danger: `#e30000` - errors, delete hover, high priority, overdue, over the WIP limit
+- Warning: `#c93400` - medium priority, due today
 
 ## Coding standards
 

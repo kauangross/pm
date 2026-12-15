@@ -31,8 +31,9 @@ The questions behind it:
 
 - Accounts: create one or use the demo account `user` / `password`; passwords are hashed and sessions last 30 days
 - Several Kanban boards per user: create, rename, switch and delete them; each has five fixed columns that can be renamed
-- Cards can be added, edited, deleted and moved with drag and drop
-- AI chat sidebar: ask in plain language and the assistant changes the open board, which updates on screen right away
+- Cards can be added, edited, deleted and moved with drag and drop, with a priority and a due date (overdue and due today stand out)
+- WIP limits per column warn when too much work is in progress
+- AI chat sidebar: ask in plain language and the assistant changes the open board (including priorities and due dates, such as "due Friday"), which updates on screen right away
 - Everything is persisted in SQLite and runs in a single Docker container
 
 ## Tech stack

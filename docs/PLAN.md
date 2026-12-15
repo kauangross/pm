@@ -290,3 +290,11 @@ Result: backend 36 passed (2 live), 99% coverage; frontend 15 unit tests, 88% co
 - [x] Frontend: Create account mode in the sign in form; `Workspace` with the board list sidebar (create inline, delete after a confirm, the open board marked with `aria-current`); the board title is editable in place (`EditableTitle`, shared with column titles); the chat toggle moved next to the board title
 - [x] The e2e keyboard test waits until the card is over the target column. With the 208px sidebar, the board is narrower than its grid, so the first ArrowRight scrolls the board and the card lands over its own column; the old check ("no longer over the card itself") accepted that and dropped the card where it was. A second ArrowRight moves it, which is dnd-kit's normal behavior
 - [x] Backend 61 passed (1 live skipped), 99% coverage; frontend 30 unit tests; 12 e2e tests passing twice in a row on fresh containers
+
+### Priorities, due dates and WIP limits
+
+- [x] Cards have a priority (`none`, `low`, `medium`, `high`) and an optional due date; columns have an optional WIP limit (1 to 99). Schema version 2, migrated in place from version 1 (and from 0, through both steps); tested from both versions
+- [x] Card and column PATCH routes replace all their fields, like the card update already did, so the client always sends the full state; omitted fields go back to their defaults
+- [x] UI: priority and due date in the card form; badges on the card (overdue in red, due today in orange, against the local date); the column count opens a WIP limit input and turns red over the limit, with "Over the WIP limit". The limit only warns: blocking a drop would get in the way more than it helps in a personal organizer
+- [x] AI: create and update operations carry priority and due date; the prompt gives today's date with the weekday, so "due Friday" resolves to the right day. Root cause of a regression found with the live API: when the operations shared a base model, `type` came after the card fields in the JSON schema, and the model only ever produced moves and deletes (while its reply said the cards were added). With `type` first it chose correctly in every run. A test checks `type` is first in each operation
+- [x] Backend 74 passed (2 live, run with the key), 99% coverage; frontend 40 unit tests, 91% coverage; 13 e2e tests
