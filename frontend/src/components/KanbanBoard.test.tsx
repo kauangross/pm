@@ -43,4 +43,54 @@ describe("KanbanBoard", () => {
 
     expect(within(column).queryByText("New card")).not.toBeInTheDocument();
   });
+
+  it("edits a card", async () => {
+    render(<KanbanBoard />);
+    const card = screen.getByTestId("card-card-1");
+    await userEvent.click(
+      within(card).getByRole("button", { name: /edit align roadmap themes/i })
+    );
+
+    const titleInput = within(card).getByPlaceholderText(/card title/i);
+    expect(titleInput).toHaveValue("Align roadmap themes");
+    await userEvent.clear(titleInput);
+    await userEvent.type(titleInput, "Updated title");
+    const detailsInput = within(card).getByPlaceholderText(/details/i);
+    await userEvent.clear(detailsInput);
+    await userEvent.type(detailsInput, "Updated details");
+    await userEvent.click(within(card).getByRole("button", { name: /save/i }));
+
+    expect(within(card).getByText("Updated title")).toBeInTheDocument();
+    expect(within(card).getByText("Updated details")).toBeInTheDocument();
+    expect(within(card).queryByPlaceholderText(/card title/i)).not.toBeInTheDocument();
+  });
+
+  it("cancels editing without changing the card", async () => {
+    render(<KanbanBoard />);
+    const card = screen.getByTestId("card-card-1");
+    await userEvent.click(
+      within(card).getByRole("button", { name: /edit align roadmap themes/i })
+    );
+
+    const titleInput = within(card).getByPlaceholderText(/card title/i);
+    await userEvent.clear(titleInput);
+    await userEvent.type(titleInput, "Discarded");
+    await userEvent.click(within(card).getByRole("button", { name: /cancel/i }));
+
+    expect(within(card).getByText("Align roadmap themes")).toBeInTheDocument();
+    expect(within(card).queryByText("Discarded")).not.toBeInTheDocument();
+  });
+
+  it("does not save an empty title", async () => {
+    render(<KanbanBoard />);
+    const card = screen.getByTestId("card-card-1");
+    await userEvent.click(
+      within(card).getByRole("button", { name: /edit align roadmap themes/i })
+    );
+
+    await userEvent.clear(within(card).getByPlaceholderText(/card title/i));
+    await userEvent.click(within(card).getByRole("button", { name: /save/i }));
+
+    expect(within(card).getByPlaceholderText(/card title/i)).toBeInTheDocument();
+  });
 });

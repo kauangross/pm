@@ -1,4 +1,4 @@
-# Kanban Studio
+# Kanban Studio frontend
 
 ## Run
 
@@ -11,5 +11,5 @@ npm run dev
 
 ```bash
 npm run test:unit
-npm run test:e2e
+npm run test:e2e   # requires the container: scripts/start.sh
 ```

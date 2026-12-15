@@ -16,6 +16,17 @@ test("adds a card to a column", async ({ page }) => {
   await expect(firstColumn.getByText("Playwright card")).toBeVisible();
 });
 
+test("edits a card", async ({ page }) => {
+  await page.goto("/");
+  const card = page.getByTestId("card-card-2");
+  await card.getByRole("button", { name: /edit gather customer signals/i }).click();
+  await card.getByPlaceholder("Card title").fill("Edited title");
+  await card.getByPlaceholder("Details").fill("Edited details");
+  await card.getByRole("button", { name: /save/i }).click();
+  await expect(card.getByText("Edited title")).toBeVisible();
+  await expect(card.getByText("Edited details")).toBeVisible();
+});
+
 test("moves a card between columns", async ({ page }) => {
   await page.goto("/");
   const card = page.getByTestId("card-card-1");
