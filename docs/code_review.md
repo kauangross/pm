@@ -65,6 +65,8 @@ Action: add `useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoord
 
 Each response replaces the whole board. If a slow request (a chat reply, or a move) finishes after a newer one, the screen shows the older board until the next change. Finding 1 keeps the database right; this is only what is on screen. Action: ignore responses from requests older than the latest one (a counter in `KanbanBoard`), or accept it for the MVP and note it.
 
+Decision: accepted for the MVP, not changed. Every unit of work holds the write lock, so the board in a response is the state at its commit, and a response that finishes later is normally the newer one. Ignoring responses from requests that started earlier would be wrong: a chat request starts first, a card move made while the model thinks commits before it, and the chat response, which has both changes, would be dropped. The only remaining gap is a response sent out of commit order in the moment between commit and send; closing it needs a board revision from the backend, which is more than the MVP needs.
+
 **7. Some AI failures return 500 instead of 502** - `backend/app/ai.py:61, 85`, `backend/app/chat.py:50`
 
 A missing `OPENROUTER_API_KEY` raises `KeyError` in `client()`, and a model refusal leaves `message.parsed` as `None`, which then fails on `result.operations`. Both escape the `except (OpenAIError, ValidationError)` and return 500. Action: treat a `None` result as a failure in `plan_changes`, and read the key with `os.environ.get` so the error surfaces as an `OpenAIError`; add a test for the refusal case.
@@ -114,9 +116,11 @@ In suggested order:
 - [x] 2. Reload the board and show an error when a board request fails (Medium)
 - [x] 4. Validate titles the same way for API and AI operations; reject empty column titles (Medium)
 - [x] 5. Add keyboard drag and drop (Medium)
-- [ ] 7. Return 502 for a missing key or a model refusal (Low)
-- [ ] 8, 9. Column title sync; handle network errors on load and sign in (Low)
-- [ ] 6, 10. Ignore stale responses; cap chat history (Low, optional for the MVP)
-- [ ] 12. Update frontend dependencies, minor versions first (Low)
-- [ ] 13, 14. Pin the uv image, non-root user, `.dockerignore`, small cleanups (Low)
+- [x] 7. Return 502 for a missing key or a model refusal (Low)
+- [x] 8, 9. Column title sync; handle network errors on load and sign in (Low)
+- [x] 6. Stale responses: accepted for the MVP, see the decision under finding 6
+- [x] 10. Cap chat history (Low)
+- [x] 12. Update frontend dependencies: all minors; majors @types/node 26, Vitest 5, jest-dom 8, plugin-react 6, jsdom 31, TypeScript 6.0. Held back: ESLint 10 (plugins in eslint-config-next declare ESLint 9 at most) and TypeScript 7 (typescript-eslint supports below 6.1) (Low)
+- [x] 13. Pin the uv image, non-root user, `.dockerignore` (Low)
+- [x] 14. Small cleanups: `ai.complete()` removed; `frontend/README.md` says to run the app through Docker (Low)
 - [ ] 11. Session expiry, when real sign in is built (later)

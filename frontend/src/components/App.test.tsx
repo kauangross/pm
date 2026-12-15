@@ -3,7 +3,6 @@ import userEvent from "@testing-library/user-event";
 import { App } from "@/components/App";
 import { testBoard } from "@/test/api";
 
-// Fake backend: one hardcoded user, session kept in a variable
 const mockBackend = () => {
   let signedIn = false;
   vi.stubGlobal(
@@ -53,5 +52,12 @@ describe("App", () => {
     await userEvent.click(screen.getByRole("button", { name: /log out/i }));
     expect(await screen.findByLabelText("Username")).toBeInTheDocument();
     expect(screen.queryAllByTestId(/column-/)).toHaveLength(0);
+  });
+
+  it("shows sign in and an error when the server cannot be reached", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
+    render(<App />);
+    await signIn("password");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not reach the server");
   });
 });

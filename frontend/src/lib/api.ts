@@ -9,11 +9,12 @@ const send = (path: string, method = "GET", body?: unknown) =>
 
 export type ChatMessage = { role: "user" | "assistant"; content: string };
 
+export const MAX_MESSAGE_LENGTH = 4000;
+const MAX_HISTORY = 20;
+
 const request = async <T = BoardData>(path: string, method = "GET", body?: unknown): Promise<T> => {
   const response = await send(path, method, body);
   if (!response.ok) {
-    // Sessions live in server memory, so a server restart signs the user out;
-    // reloading brings back the sign in form
     if (response.status === 401) {
       window.location.reload();
     }
@@ -52,4 +53,7 @@ export const deleteCard = (cardId: string) =>
   request(`/api/cards/${cardId}`, "DELETE");
 
 export const chat = (message: string, history: ChatMessage[]) =>
-  request<{ reply: string; board: BoardData }>("/api/chat", "POST", { message, history });
+  request<{ reply: string; board: BoardData }>("/api/chat", "POST", {
+    message,
+    history: history.slice(-MAX_HISTORY),
+  });

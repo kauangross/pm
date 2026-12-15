@@ -24,10 +24,6 @@ import { AssistantOrb, BrandMark, secondaryButtonClass } from "@/components/styl
 import * as api from "@/lib/api";
 import { moveCard, type BoardData } from "@/lib/kanban";
 
-// Prefer what is under the pointer: the card if over one, else the column (also
-// when it is empty). closestCorners alone favors small cards in nearby columns
-// over a tall column, so drops there failed. A keyboard drag has no pointer, so
-// it uses what the moved card overlaps, for the same reason.
 const collisionDetection: CollisionDetection = (args) => {
   if (!args.pointerCoordinates) {
     return rectIntersection(args);
@@ -45,6 +41,7 @@ export const KanbanBoard = ({ onLogout }: KanbanBoardProps) => {
   const [activeCardId, setActiveCardId] = useState<string | null>(null);
   const [chatOpen, setChatOpen] = useState(true);
   const [saveFailed, setSaveFailed] = useState(false);
+  const [reloads, setReloads] = useState(0);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -57,14 +54,13 @@ export const KanbanBoard = ({ onLogout }: KanbanBoardProps) => {
     api.getBoard().then(setBoard);
   }, []);
 
-  // Show the board the server returns; if the change fails, show what the server
-  // has, so a drag that was not saved does not stay on screen
   const save = async (change: Promise<BoardData>) => {
     setSaveFailed(false);
     try {
       setBoard(await change);
     } catch {
       setSaveFailed(true);
+      setReloads((count) => count + 1);
       api.getBoard().then(setBoard, () => {});
     }
   };
@@ -77,7 +73,7 @@ export const KanbanBoard = ({ onLogout }: KanbanBoardProps) => {
     const { active, over } = event;
     setActiveCardId(null);
 
-    if (!board || !over || active.id === over.id) {
+    if (!board || !over) {
       return;
     }
 
@@ -88,25 +84,8 @@ export const KanbanBoard = ({ onLogout }: KanbanBoardProps) => {
       return;
     }
 
-    // Show the move right away so the card does not jump back while saving
     setBoard({ ...board, columns });
     save(api.moveCard(cardId, target.id, target.cardIds.indexOf(cardId)));
-  };
-
-  const handleRenameColumn = (columnId: string, title: string) => {
-    save(api.renameColumn(columnId, title));
-  };
-
-  const handleAddCard = (columnId: string, title: string, details: string) => {
-    save(api.createCard(columnId, title, details));
-  };
-
-  const handleEditCard = (cardId: string, title: string, details: string) => {
-    save(api.updateCard(cardId, title, details));
-  };
-
-  const handleDeleteCard = (cardId: string) => {
-    save(api.deleteCard(cardId));
   };
 
   const activeCard = board && activeCardId ? board.cards[activeCardId] : null;
@@ -161,17 +140,17 @@ export const KanbanBoard = ({ onLogout }: KanbanBoardProps) => {
               onDragStart={handleDragStart}
               onDragEnd={handleDragEnd}
             >
-              <div className="grid flex-1 grid-cols-[repeat(5,minmax(200px,1fr))] gap-4">
+              <div key={reloads} className="grid flex-1 grid-cols-[repeat(5,minmax(200px,1fr))] gap-4">
                 {board.columns.map((column, index) => (
                   <KanbanColumn
                     key={column.id}
                     index={index}
                     column={column}
                     cards={column.cardIds.map((cardId) => board.cards[cardId])}
-                    onRename={handleRenameColumn}
-                    onAddCard={handleAddCard}
-                    onEditCard={handleEditCard}
-                    onDeleteCard={handleDeleteCard}
+                    onRename={(columnId, title) => save(api.renameColumn(columnId, title))}
+                    onAddCard={(columnId, title, details) => save(api.createCard(columnId, title, details))}
+                    onEditCard={(cardId, title, details) => save(api.updateCard(cardId, title, details))}
+                    onDeleteCard={(cardId) => save(api.deleteCard(cardId))}
                   />
                 ))}
               </div>

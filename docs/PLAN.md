@@ -253,3 +253,31 @@ Result: backend 36 passed (2 live), 99% coverage; frontend 15 unit tests, 88% co
   - `moves a card with the keyboard` (4 of 5 runs, only when another test had moved a card into the same column): `scale-[1.03]` on the drag overlay. dnd-kit uses the overlay's rect for collisions, and the scale put its left edge about 3.6px left of the column's cards, so for ArrowRight (`rect.left > collisionRect.left`) the card above qualified and was the closest. Fix: no scale on the overlay
 - [x] Kept the original horizontal geometry (320px chat, 24px padding, 16px gaps): dnd-kit's KeyboardSensor scrolls the board instead of moving the card when the target is past the middle of a scrollable board, and a wider chat put column 3 past it at 1280px
 - [x] Lint, type check and 15 unit tests pass; 9 e2e tests pass in 6 runs in a row on fresh containers
+
+### Cleanup: remove comments and refactor
+
+- [x] Removed every comment and docstring from code, tests and config (kept shebangs and `/// <reference>` directives; `.gitignore` files untouched). The reasons behind non-obvious code stay in this plan and the `AGENTS.md` files
+- [x] `moveCard` rewritten from 106 to 21 lines with the same behavior; new unit tests for moving down within a column and for unknown ids
+- [x] `styles.tsx`: `fieldClass` and `solidButtonClass` replace a `className.replace()` in the chat and two copies of the primary button classes; the stroke `Icon` is shared by the card and the chat
+- [x] `KanbanBoard`: the four handlers that only wrapped `save(api.x(...))` are inlined; the duplicate `active.id === over.id` check is left to `moveCard`
+- [x] Backend: `ai.complete()` and its live test removed (only the test used it; `test_chat_creates_card` still checks the live API); `Operation` type for the AI operations, used by `chat.apply`
+- [x] Bugs from `docs/code_review.md`: 7 (no result from the model or a missing key returned 500; now `OpenAIError`, so 502), 8 (a failed rename left the unsaved title in the input; the columns now remount when the board is reloaded after a failure), 9 (an unreachable server left a blank page or threw on sign in; now the sign in form and "Could not reach the server"). Each with a test that fails without the fix
+- [x] Backend 35 passed (1 live skipped), 99% coverage; frontend 19 unit tests, 91% coverage; 9 e2e tests passing in 3 runs in a row
+
+### Fix: cap chat history and message size (code review finding 10)
+
+- [x] The backend rejects a chat `message` over 4000 characters and a `history` over 20 messages (422); `api.chat` sends only the last 20 messages and the chat input has `maxLength`
+- [x] Tests: backend limits (at, and one past, each limit); frontend sends the last 20 messages after 12 rounds
+
+### Fix: Docker image details (code review finding 13)
+
+- [x] uv image pinned to `0.13.15` (the version the image already used); `**/coverage` added to `.dockerignore`
+- [x] The app runs as the non-root user `app` (uid 1000), which owns `/app/data`, so new volumes and the e2e container work as before. The existing `pm-data` volume was owned by root and was given to `app` once (command in `docs/DATABASE.md`)
+- [x] Checked: the process runs as `app` and can take the database write lock on the existing volume; sign in works; 9 e2e tests pass
+
+### Update frontend dependencies (code review finding 12)
+
+- [x] All minor and patch updates (Next.js 16.5.2, React 19.3.1, Tailwind CSS 4.3.5, Playwright 1.66), then each major on its own: `@types/node` 26 (the Node version of the Docker build), Vitest 5 with jest-dom 8 (jest-dom 8 requires Vitest 5; the setup and type references now use `@testing-library/jest-dom/vitest`), `@vitejs/plugin-react` 6, jsdom 31, TypeScript 6.0
+- [x] Held back, both because the lint toolchain does not support them yet: ESLint 10 (it works, but `eslint-plugin-import`, `jsx-a11y` and `react` inside `eslint-config-next` declare ESLint 9 at most, so the dependency tree is invalid) and TypeScript 7 (`typescript-eslint` supports TypeScript below 6.1, so the range is `~6.0.3`)
+- [x] Coverage reads 87% instead of 91% for the same code and tests: Vitest 5 measures it differently
+- [x] After each step: lint, type check, unit tests and build; e2e tests after the minor updates and at the end

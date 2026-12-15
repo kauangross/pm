@@ -5,7 +5,6 @@ test("chat reply updates the board", async ({ page }) => {
   await signIn(page);
   await expect(page.getByTestId("column-col-1")).toBeVisible();
 
-  // The e2e container has no API key: answer the chat with the real board plus one card
   await page.route("**/api/chat", async (route) => {
     const board = await (await page.request.get("/api/board")).json();
     board.columns[0].cardIds.push("card-999");

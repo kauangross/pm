@@ -88,6 +88,6 @@ On sign in, if the user has no row yet, the backend creates the user, their boar
 
 - Path from the `DB_PATH` environment variable, default `data/pm.db` relative to the backend working directory, so `/app/data/pm.db` in the container.
 - On startup the backend creates the folder and runs the `CREATE TABLE IF NOT EXISTS` statements, so a missing database is created and an existing one is left as is.
-- `/app/data` is the `pm-data` Docker volume (see `scripts/start.sh`), so data survives container restarts and rebuilds.
+- `/app/data` is the `pm-data` Docker volume (see `scripts/start.sh`), so data survives container restarts and rebuilds. The app runs as the non-root user `app` (uid 1000), which owns `/app/data`. A volume created before that change is owned by root; give it to `app` once with `docker run --rm -u root -v pm-data:/app/data --entrypoint chown pm-app -R app /app/data`.
 - Tests point `DB_PATH` at a temporary file per test.
 - No migrations for the MVP. If the schema changes, reset the data with `docker volume rm pm-data`.

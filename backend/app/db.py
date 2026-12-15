@@ -48,11 +48,6 @@ def init_db() -> None:
 
 @contextmanager
 def connect() -> Iterator[sqlite3.Connection]:
-    """One connection per unit of work: commits on success, rolls back on error.
-
-    BEGIN IMMEDIATE takes the write lock before the first read, so the positions a
-    unit of work reads cannot change before it commits; other requests wait.
-    """
     conn = sqlite3.connect(DB_PATH, autocommit=True)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
@@ -73,7 +68,6 @@ def not_found() -> HTTPException:
 
 
 def parse_id(value: str, prefix: str) -> int:
-    """'card-12' -> 12. Anything else is treated as an id that does not exist."""
     number = value.removeprefix(f"{prefix}-")
     if number == value or not number.isdigit():
         raise not_found()
@@ -81,8 +75,6 @@ def parse_id(value: str, prefix: str) -> int:
 
 
 def ensure_user(conn: sqlite3.Connection, username: str) -> None:
-    """Create the user, their board and the default columns on first sign in."""
-    # A repeat sign in inserts nothing, so the board is only seeded once
     inserted = conn.execute(
         "INSERT INTO users (username) VALUES (?) ON CONFLICT (username) DO NOTHING", (username,)
     )
@@ -188,7 +180,6 @@ def update_card(
 def move_card(
     conn: sqlite3.Connection, board_id: int, card_id: int, column_id: int, position: int
 ) -> None:
-    """Move a card to `position` (0-based, clamped) in the target column."""
     card = _get_card(conn, board_id, card_id)
     _check_column(conn, board_id, column_id)
     _close_gap(conn, card["column_id"], card["position"])

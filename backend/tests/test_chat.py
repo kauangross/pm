@@ -8,8 +8,6 @@ from app import ai
 
 
 class FakeClient:
-    """Stands in for the OpenRouter client: records requests, returns a set result or raises."""
-
     def __init__(self):
         self.result = ai.ChatResult(reply="Done", operations=[])
         self.error = None
@@ -36,7 +34,6 @@ def operations(*items: dict) -> ai.ChatResult:
 
 
 def setup_board(client) -> tuple[list[str], list[str]]:
-    """Three cards A, B, C in the first column. Returns column ids and card ids."""
     columns = [column["id"] for column in client.get("/api/board").json()["columns"]]
     for title in ["A", "B", "C"]:
         board = client.post("/api/cards", json={"column_id": columns[0], "title": title}).json()
@@ -103,7 +100,6 @@ def test_bad_id_applies_nothing(signed_in, model, other_user, bad_card):
 
 
 def invalid_reply_error(reply: str):
-    """The error the SDK raises when the model's reply does not match ChatResult."""
     try:
         ai.ChatResult.model_validate_json(reply)
     except ValueError as error:
@@ -125,3 +121,19 @@ def test_model_failure_returns_502(signed_in, model, error):
     model.error = error
     response = signed_in.post("/api/chat", json={"message": "Hi"})
     assert response.status_code == 502
+
+
+def test_model_without_result_returns_502(signed_in, model):
+    model.result = None
+    response = signed_in.post("/api/chat", json={"message": "Hi"})
+    assert response.status_code == 502
+
+
+@pytest.mark.parametrize(
+    ("message", "history_length", "status"),
+    [("x" * 4000, 20, 200), ("x" * 4001, 0, 422), ("Hi", 21, 422)],
+)
+def test_limits_message_and_history(signed_in, model, message, history_length, status):
+    history = [{"role": "user", "content": "Earlier"}] * history_length
+    response = signed_in.post("/api/chat", json={"message": message, "history": history})
+    assert response.status_code == status

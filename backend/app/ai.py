@@ -3,11 +3,10 @@ import os
 from functools import cache
 from typing import Literal
 
-from openai import OpenAI
+from openai import OpenAI, OpenAIError
 from pydantic import BaseModel, Field
 
 MODEL = "openai/gpt-oss-120b"
-# Route only to OpenRouter providers that support every parameter sent (structured output)
 EXTRA_BODY = {"provider": {"require_parameters": True}}
 
 SYSTEM_PROMPT = """You help the user manage their Kanban board. You can create, edit, move and delete cards. You cannot add, remove or rename columns.
@@ -27,7 +26,6 @@ Current board (JSON):
 class CreateCard(BaseModel):
     type: Literal["create_card"]
     column_id: str
-    # Same rule as the board routes: a reply with an empty title fails to parse (502)
     title: str = Field(min_length=1)
     details: str
 
@@ -51,26 +49,20 @@ class DeleteCard(BaseModel):
     card_id: str
 
 
+Operation = CreateCard | UpdateCard | MoveCard | DeleteCard
+
+
 class ChatResult(BaseModel):
     reply: str
-    # A plain union becomes `anyOf` in the JSON schema, which structured output accepts
-    operations: list[CreateCard | UpdateCard | MoveCard | DeleteCard]
+    operations: list[Operation]
 
 
 @cache
 def client() -> OpenAI:
-    return OpenAI(base_url="https://openrouter.ai/api/v1", api_key=os.environ["OPENROUTER_API_KEY"])
-
-
-def complete(messages: list[dict]) -> str:
-    completion = client().chat.completions.create(
-        model=MODEL, messages=messages, reasoning_effort="low", extra_body=EXTRA_BODY
-    )
-    return completion.choices[0].message.content
+    return OpenAI(base_url="https://openrouter.ai/api/v1", api_key=os.environ.get("OPENROUTER_API_KEY"))
 
 
 def plan_changes(board: dict, history: list[dict], message: str) -> ChatResult:
-    """Ask the model for a reply and the operations to apply to the board."""
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT + json.dumps(board)},
         *history,
@@ -83,4 +75,7 @@ def plan_changes(board: dict, history: list[dict], message: str) -> ChatResult:
         reasoning_effort="low",
         extra_body=EXTRA_BODY,
     )
-    return completion.choices[0].message.parsed
+    result = completion.choices[0].message.parsed
+    if result is None:
+        raise OpenAIError("The model returned no result")
+    return result

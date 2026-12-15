@@ -1,16 +1,34 @@
 import clsx from "clsx";
 
-export const inputClass =
-  "w-full rounded-xl border border-transparent bg-black/[0.04] px-3.5 py-2.5 text-sm text-ink placeholder:text-muted outline-none transition duration-200 focus:border-primary/50 focus:bg-white focus:ring-4 focus:ring-primary/15";
+export const fieldClass =
+  "w-full border border-transparent bg-black/[0.04] px-3.5 py-2.5 text-sm text-ink placeholder:text-muted outline-none transition duration-200 focus:border-primary/50 focus:bg-white focus:ring-4 focus:ring-primary/15";
+
+export const inputClass = `${fieldClass} rounded-xl`;
 
 const buttonClass =
   "rounded-full font-medium transition duration-200 active:scale-[0.97] disabled:opacity-40";
 
-export const primaryButtonClass = `${buttonClass} bg-primary px-4 py-1.5 text-xs text-white hover:bg-primary-hover`;
+export const solidButtonClass = `${buttonClass} bg-primary text-white hover:bg-primary-hover`;
+
+export const primaryButtonClass = `${solidButtonClass} px-4 py-1.5 text-xs`;
 
 export const secondaryButtonClass = `${buttonClass} px-3.5 py-1.5 text-xs text-muted hover:bg-black/5 hover:text-ink`;
 
-// Three columns of different heights: the app's mark
+export const Icon = ({ path, className = "h-3.5 w-3.5" }: { path: string; className?: string }) => (
+  <svg
+    viewBox="0 0 24 24"
+    className={className}
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={2}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path d={path} />
+  </svg>
+);
+
 export const BrandMark = ({ className = "h-6 w-6" }: { className?: string }) => (
   <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
     <rect width="24" height="24" rx="6.5" className="fill-ink" />
@@ -20,7 +38,6 @@ export const BrandMark = ({ className = "h-6 w-6" }: { className?: string }) => 
   </svg>
 );
 
-// Gradient orb that marks the AI assistant
 export const AssistantOrb = ({
   className = "h-2.5 w-2.5",
   spinning = false,

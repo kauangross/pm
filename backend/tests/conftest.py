@@ -14,7 +14,6 @@ def temp_db(tmp_path, monkeypatch):
 
 @pytest.fixture
 def client():
-    # `with` runs the app lifespan, which creates the database
     with TestClient(app) as client:
         yield client
 
@@ -27,7 +26,6 @@ def signed_in(client):
 
 @pytest.fixture
 def other_user():
-    """Another user's column and card, created directly in the database."""
     with db.connect() as conn:
         db.ensure_user(conn, "other")
         board_id = db.get_board_id(conn, "other")

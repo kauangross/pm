@@ -142,4 +142,20 @@ describe("KanbanBoard", () => {
     expect(sentRequests(fetchMock).at(-1)).toEqual(["GET", "/api/board", undefined]);
     expect(within(column("col-1")).getByText("Align roadmap")).toBeInTheDocument();
   });
+
+  it("puts back the saved column title when a rename fails", async () => {
+    const fetchMock = mockBoardResponses(testBoard);
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 500 }));
+    fetchMock.mockResolvedValueOnce(Response.json(testBoard));
+    render(<KanbanBoard onLogout={() => {}} />);
+    await screen.findByText("Align roadmap");
+
+    const input = within(column("col-1")).getByLabelText("Column title");
+    await userEvent.clear(input);
+    await userEvent.type(input, "Ideas");
+    await userEvent.tab();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(/could not save/i);
+    expect(within(column("col-1")).getByLabelText("Column title")).toHaveValue("Backlog");
+  });
 });

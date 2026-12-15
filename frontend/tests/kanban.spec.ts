@@ -1,9 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { signIn } from "./auth";
 
-// Each run starts with an empty database: columns are col-1 to col-5.
-// Tests share the board, so each one uses its own columns or card titles.
-
 test.beforeEach(async ({ page }) => {
   await signIn(page);
 });
@@ -43,7 +40,6 @@ test("board changes persist after reload", async ({ page }) => {
   await addCard(first, "Keep me", "Original details");
   await addCard(first, "Throwaway");
 
-  // Pin the card by its test id: while editing, the title is an input value, not text
   const keptId = await first.locator("article", { hasText: "Keep me" }).getAttribute("data-testid");
   const kept = page.getByTestId(keptId!);
   await kept.hover();
@@ -64,7 +60,6 @@ test("board changes persist after reload", async ({ page }) => {
   const title = last.getByLabel("Column title");
   await title.fill("Shipped");
   await title.press("Enter");
-  // Saving is asynchronous; wait for the request before reloading
   await page.waitForResponse((response) => response.url().includes("/api/columns/"));
 
   await page.reload();
@@ -86,8 +81,6 @@ test("moves a card with the keyboard", async ({ page }) => {
   await card.focus();
   await page.keyboard.press("Space");
   await expect(announcement).toContainText(`over droppable area ${cardId}.`);
-  // dnd-kit starts listening for arrow keys in a setTimeout after the pick up, so
-  // an arrow sent in the same instant can be dropped: retry until the card moves
   await expect(async () => {
     await page.keyboard.press("ArrowRight");
     await expect(announcement).not.toContainText(`over droppable area ${cardId}.`, { timeout: 1000 });
@@ -103,7 +96,6 @@ test("Enter on a card's edit button opens the form instead of dragging", async (
   const target = column(page, 2);
   await addCard(target, "Form by keyboard");
 
-  // Pin the card by its test id: while editing, the title is an input value, not text
   const cardId = await target.locator("article", { hasText: "Form by keyboard" }).getAttribute("data-testid");
   const card = page.getByTestId(cardId!);
   await card.getByRole("button", { name: /^edit/i }).focus();

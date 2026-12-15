@@ -10,6 +10,9 @@ from app.auth import current_user
 
 router = APIRouter(prefix="/api")
 
+MAX_MESSAGE_LENGTH = 4000
+MAX_HISTORY = 20
+
 
 class Message(BaseModel):
     role: Literal["user", "assistant"]
@@ -17,11 +20,11 @@ class Message(BaseModel):
 
 
 class ChatRequest(BaseModel):
-    message: str = Field(min_length=1)
-    history: list[Message] = []
+    message: str = Field(min_length=1, max_length=MAX_MESSAGE_LENGTH)
+    history: list[Message] = Field(default=[], max_length=MAX_HISTORY)
 
 
-def apply(conn: sqlite3.Connection, board_id: int, operation) -> None:
+def apply(conn: sqlite3.Connection, board_id: int, operation: ai.Operation) -> None:
     match operation:
         case ai.CreateCard():
             column_id = db.parse_id(operation.column_id, "col")
@@ -43,14 +46,12 @@ def chat(body: ChatRequest, username: Annotated[str, Depends(current_user)]):
         board_id = db.get_board_id(conn, username)
         board = db.get_board(conn, board_id)
 
-    # The model call runs outside any database transaction
     history = [message.model_dump() for message in body.history]
     try:
         result = ai.plan_changes(board, history, body.message)
     except (OpenAIError, ValidationError) as error:
         raise HTTPException(status_code=502, detail="The AI request failed") from error
 
-    # One transaction: an operation with a bad id raises 404 and nothing is applied
     with db.connect() as conn:
         for operation in result.operations:
             apply(conn, board_id, operation)

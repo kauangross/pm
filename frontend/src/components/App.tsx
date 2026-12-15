@@ -6,11 +6,10 @@ import { LoginForm } from "@/components/LoginForm";
 import { getMe, logout } from "@/lib/api";
 
 export const App = () => {
-  // undefined while checking the session, null when signed out
   const [username, setUsername] = useState<string | null | undefined>(undefined);
 
   useEffect(() => {
-    getMe().then(setUsername);
+    getMe().then(setUsername, () => setUsername(null));
   }, []);
 
   if (username === undefined) {
