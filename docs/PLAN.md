@@ -10,7 +10,7 @@ Each part ends with tests and success criteria. The agent checks off substeps as
 - Database: SQLite with a normalized schema (users, boards, columns, cards). The file is created if missing and lives in a Docker volume so data survives restarts.
 - Board API: every mutation returns the full board in the same shape the frontend already uses (`BoardData`), so the frontend just replaces its state.
 - Cards can be created, edited (title and details), moved and deleted. Columns are fixed (5) and can only be renamed, by the user only.
-- AI: OpenRouter, model `openai/gpt-oss-120b`, via the `openai` Python SDK. The AI can create, edit, move and delete cards. It cannot rename or otherwise change columns.
+- AI: OpenRouter, model `openai/gpt-oss-120b`, via the `openai` Python SDK. The AI can create, edit, move and delete cards. It cannot rename or otherwise change columns. New cards always go at the end of their column. Reasoning effort is set to low so chat replies come back quickly.
 - Chat history is kept only in the frontend and sent with each request. It is not stored in the database.
 - Design: minimal and professional (thin top bar, light gray columns, white bordered cards, Inter font). The color scheme from AGENTS.md is defined as Tailwind theme colors (`accent`, `primary`, `secondary`, `navy`, `muted`).
 - Versions: Python 3.15, Node 26 (Docker build), Next.js 16, React 19, FastAPI.
@@ -22,7 +22,7 @@ Each part ends with tests and success criteria. The agent checks off substeps as
 Target: about 80% line coverage of application code (frontend `src/`, backend `app/`), where it can be reached with meaningful tests. Coverage is a check on what we may have missed, not a goal in itself, and it is not enforced as a failing threshold.
 
 - Each test covers a behavior a user or API client relies on, or a real risk: auth, ownership between users, card ordering, data persistence, applying AI operations
-- Test through public interfaces (rendered UI, HTTP routes), not internal details or mocks
+- Test through public interfaces (rendered UI, HTTP routes), not internal details or mocks. The exception is paid external services (OpenRouter), which are mocked, plus a few live tests that are skipped without an API key
 - Prefer one test that walks through a flow over several tests that overlap
 - Use parametrized tests when the same rule applies to many routes (for example, every board route requires sign-in)
 - Do not test trivial code (layout, drag overlay preview, config) or framework behavior
@@ -53,7 +53,7 @@ Success criteria: the user approves the plan.
 
 Tests:
 - `uv run pytest` passes (health endpoint)
-- Manual: `scripts/start.sh`, open http://localhost:8000, page shows the API response; `scripts/stop.sh` stops it
+- Manual: `scripts/start.sh`, open http://localhost:8000, page shows the API response; `scripts/stop.sh` stops it (Windows scripts tested by the user on Windows)
 
 Success criteria: one command starts the container, the static page and the API both respond, one command stops it.
 
@@ -160,7 +160,7 @@ Tests:
 - Update the existing unit tests to mock fetch: the board renders what the API returns, and each action sends the right request and renders the returned board
 - Unit: column rename sends one request on blur, not one per keystroke
 - E2E: one flow that adds, edits, moves and deletes cards and renames a column, then reloads and checks everything persisted
-- Manual: data survives `scripts/stop.sh` followed by `scripts/start.sh` (pending the user's check in the browser)
+- Manual: data survives `scripts/stop.sh` followed by `scripts/start.sh` (confirmed by the user in the browser)
 
 Success criteria: the board is persistent per user, every existing feature still works, and frontend coverage is about 80% (or gaps explained).
 
@@ -169,32 +169,35 @@ Result: done. 12 unit tests, 5 e2e tests, frontend coverage 86%. Not unit tested
 ## Part 8: AI connectivity
 
 - [ ] Add the `openai` package; client with base URL `https://openrouter.ai/api/v1` and `OPENROUTER_API_KEY` from the environment
-- [ ] `backend/app/ai.py` with a function that sends messages to `openai/gpt-oss-120b` and returns the reply
-- [ ] Temporary check: ask "What is 2+2?" and confirm the answer contains 4
-- [ ] Confirm that the model accepts `response_format` with a JSON schema on OpenRouter (provider routing with `require_parameters` if needed), since Part 9 depends on it
+- [ ] `backend/app/ai.py` with a function that sends messages to `openai/gpt-oss-120b` (reasoning effort low) and returns the reply
+- [ ] Confirm that the model accepts `response_format` with the Part 9 operations schema (the union of the four operation types, not a toy schema) on OpenRouter, with provider routing `require_parameters` if needed. If the union is rejected (Pydantic unions can produce `oneOf`), use one flat operation object `{type, card_id, column_id, title, details, position}` with the fields an operation does not use set to null
+- [ ] Update `backend/AGENTS.md`
 
 Tests:
-- pytest connectivity test for "2+2", skipped when `OPENROUTER_API_KEY` is not set
-- The call works from inside the container
+- pytest live test: ask "What is 2+2?" and check the answer contains 4; skipped when `OPENROUTER_API_KEY` is not set
+- Manual: the same call from inside the running container with `docker exec pm-app python -c ...`
 
-Success criteria: a real response from the model is received inside the container.
+Success criteria: a real response from the model is received inside the container, and the structured output schema for Part 9 is confirmed.
 
 ## Part 9: AI with the Kanban board
 
 - [ ] `POST /api/chat` with `{message, history}`; requires the session cookie
 - [ ] The system prompt includes the current board JSON and explains the allowed operations
-- [ ] Structured output schema (Pydantic): `{reply: string, operations: [...]}` where each operation is one of:
-  - `create_card(column_id, title, details)`
+- [ ] Structured output schema (Pydantic, in the shape confirmed in Part 8): `{reply: string, operations: [...]}` where each operation is one of:
+  - `create_card(column_id, title, details)` (always added at the end of the column)
   - `update_card(card_id, title, details)`
   - `move_card(card_id, column_id, position)`
   - `delete_card(card_id)`
 - [ ] Apply the operations with the same database functions as the board routes, in one transaction
 - [ ] Response: `{reply, board}`
+- [ ] Errors: an operation with an unknown id or another user's id returns 404 and nothing is applied (the transaction rolls back); an OpenRouter failure or a reply that does not match the schema returns 502. The chat shows an error in both cases (Part 10)
+- [ ] Update `backend/AGENTS.md`
 
 Tests (OpenRouter mocked):
 - One response with all four operation types is applied correctly
 - A reply with no operations leaves the board unchanged
-- An operation that references an unknown id or another user's card fails the whole request and leaves the board unchanged
+- An operation that references an unknown id or another user's card returns 404 and leaves the board unchanged
+- An OpenRouter failure returns 502
 - The board JSON and history are included in the request sent to the model
 - One live test (skipped without key): asking to create a card results in a new card
 
@@ -207,6 +210,7 @@ Success criteria: chat requests return a reply and correctly change the board; b
 - [ ] History kept in React state and sent with each message
 - [ ] When the response contains a board, the board on screen updates immediately
 - [ ] Error message in the chat when the request fails
+- [ ] Update `frontend/AGENTS.md`
 
 Tests:
 - Unit (fetch mocked): sending a message shows the reply and updates the board; history is sent on the next message; a failed request shows an error

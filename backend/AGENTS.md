@@ -38,8 +38,10 @@ With uv installed locally:
 cd backend && uv run pytest --cov=app
 ```
 
-Without uv, in a container:
+Without uv, in a container (from the project root):
 
 ```bash
-docker run --rm -v "$PWD/backend:/app" -w /app -e UV_PROJECT_ENVIRONMENT=/tmp/venv ghcr.io/astral-sh/uv:python3.15-trixie-slim uv run pytest --cov=app
+docker run --rm -v "$PWD/backend:/app" -w /app --env-file .env -e UV_PROJECT_ENVIRONMENT=/tmp/venv ghcr.io/astral-sh/uv:python3.15-trixie-slim uv run pytest --cov=app
 ```
+
+Tests that call OpenRouter are skipped when `OPENROUTER_API_KEY` is not set.

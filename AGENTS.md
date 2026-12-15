@@ -6,8 +6,8 @@ This project is building a Project Management App. Key features:
 - A user can sign in
 - When signed in, the user sees a Kanban board representing their project
 - The Kanban board has fixed columns that can be renamed
-- The cards on the Kanban board can be moved with drag and drop, and edited
-- There is an AI chat feature in a sidebar; the AI is able to create / edit / move one or more cards
+- The cards on the Kanban board can be added, edited, deleted and moved with drag and drop
+- There is an AI chat feature in a sidebar; the AI is able to create / edit / move / delete one or more cards
 
 ## Limitations
 
@@ -28,9 +28,11 @@ For the MVP, this will run locally (in a docker container)
 - Use SQLite local database for the database, creating a new db if it doesn't exist
 - Start and Stop server scripts for Mac, PC, Linux in scripts/
 
-## Starting Point
+## Current State
 
-A working MVP of the frontend has been built and is already in frontend. This is not yet designed for the Docker setup. It's a pure frontend-only demo.
+The app runs in Docker: sign in, and a Kanban board persisted per user in SQLite. The AI chat is not built yet. See docs/PLAN.md for progress.
+
+Each area has its own AGENTS.md describing the code: `frontend/`, `backend/` and `scripts/`. The database is documented in `docs/DATABASE.md`.
 
 ## Color Scheme
 
