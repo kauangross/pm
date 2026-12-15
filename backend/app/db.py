@@ -73,9 +73,15 @@ def parse_id(value: str, prefix: str) -> int:
 
 def ensure_user(conn: sqlite3.Connection, username: str) -> None:
     """Create the user, their board and the default columns on first sign in."""
-    if conn.execute("SELECT 1 FROM users WHERE username = ?", (username,)).fetchone():
+    # Insert first instead of checking first: two concurrent first sign-ins would
+    # both see no user and the second insert would fail. The write lock makes the
+    # second insert wait for the first transaction, then skip.
+    inserted = conn.execute(
+        "INSERT INTO users (username) VALUES (?) ON CONFLICT (username) DO NOTHING", (username,)
+    )
+    if inserted.rowcount == 0:
         return
-    user_id = conn.execute("INSERT INTO users (username) VALUES (?)", (username,)).lastrowid
+    user_id = inserted.lastrowid
     board_id = conn.execute("INSERT INTO boards (user_id) VALUES (?)", (user_id,)).lastrowid
     conn.executemany(
         "INSERT INTO columns (board_id, title, position) VALUES (?, ?, ?)",
