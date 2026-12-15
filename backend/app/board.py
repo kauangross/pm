@@ -73,6 +73,12 @@ def delete_board(board_id: str, user: User):
         return db.list_boards(conn, user.id)
 
 
+@router.get("/focus")
+def focus(user: User):
+    with db.connect() as conn:
+        return db.focus_cards(conn, user.id)
+
+
 @router.patch("/columns/{column_id}")
 def update_column(column_id: str, body: ColumnUpdate, user: User):
     with db.connect() as conn:

@@ -189,6 +189,8 @@ def test_delete_card_closes_gap(signed_in, board_id):
         ("POST", "/api/cards/card-1/move", {"column_id": "col-1", "position": 0}),
         ("DELETE", "/api/cards/card-1", None),
         ("POST", "/api/boards/board-1/chat", {"message": "Hi"}),
+        ("POST", "/api/boards/plan", {"goal": "Hi"}),
+        ("GET", "/api/focus", None),
     ],
 )
 def test_board_routes_require_sign_in(client, method, path, body):
@@ -243,3 +245,45 @@ def test_unit_of_work_holds_write_lock_from_first_read(signed_in):
         with pytest.raises(sqlite3.OperationalError, match="locked"):
             other.execute("INSERT INTO sessions (token, user_id, expires_at) VALUES ('t', 1, 'x')")
         other.close()
+
+
+def add_card(client, column_id: str, title: str, **fields) -> str:
+    board = client.post("/api/cards", json={"column_id": column_id, "title": title, **fields}).json()
+    return card_ids_in(board, column_id)[-1]
+
+
+def test_focus_lists_urgent_open_cards_across_boards(signed_in, board_id, other_user):
+    first = column_ids(signed_in, board_id)
+    second_board = signed_in.post("/api/boards", json={"title": "Side"}).json()[1]["id"]
+    second = column_ids(signed_in, second_board)
+
+    later = add_card(signed_in, first[0], "Later", due_date="2027-05-01")
+    add_card(signed_in, first[0], "No date, low", priority="low")
+    urgent = add_card(signed_in, first[2], "No date, high", priority="high")
+    soon_low = add_card(signed_in, second[1], "Soon, low", priority="low", due_date="2027-01-10")
+    soon_high = add_card(signed_in, second[0], "Soon, high", priority="high", due_date="2027-01-10")
+    add_card(signed_in, first[4], "Finished", priority="high", due_date="2027-01-01")
+
+    focus = signed_in.get("/api/focus").json()
+    assert [card["id"] for card in focus] == [soon_high, soon_low, later, urgent]
+    assert focus[0] == {
+        "id": soon_high,
+        "title": "Soon, high",
+        "details": "",
+        "priority": "high",
+        "dueDate": "2027-01-10",
+        "boardId": second_board,
+        "boardTitle": "Side",
+        "columnTitle": "Backlog",
+        "doneColumnId": second[4],
+    }
+    assert focus[3]["columnTitle"] == "In Progress"
+
+
+def test_completed_card_leaves_focus(signed_in, board_id):
+    columns = column_ids(signed_in, board_id)
+    card = add_card(signed_in, columns[0], "Pay rent", due_date="2027-01-05")
+    (item,) = signed_in.get("/api/focus").json()
+
+    signed_in.post(f"/api/cards/{card}/move", json={"column_id": item["doneColumnId"], "position": 99})
+    assert signed_in.get("/api/focus").json() == []

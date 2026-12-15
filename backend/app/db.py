@@ -278,6 +278,42 @@ def get_board(conn: sqlite3.Connection, board_id: int) -> dict:
             for card in cards
         },
     }
+def focus_cards(conn: sqlite3.Connection, user_id: int) -> list[dict]:
+    rows = conn.execute(
+        """WITH done AS (
+               SELECT board_id, id FROM columns AS c
+               WHERE position = (SELECT MAX(position) FROM columns WHERE board_id = c.board_id)
+           )
+           SELECT cards.id, cards.title, cards.details, cards.priority, cards.due_date,
+                  boards.id AS board_id, boards.title AS board_title,
+                  columns.title AS column_title, done.id AS done_column_id
+           FROM cards
+           JOIN columns ON columns.id = cards.column_id
+           JOIN boards ON boards.id = columns.board_id
+           JOIN done ON done.board_id = boards.id
+           WHERE boards.user_id = ? AND columns.id != done.id
+             AND (cards.due_date IS NOT NULL OR cards.priority = 'high')
+           ORDER BY cards.due_date IS NULL, cards.due_date,
+                    CASE cards.priority WHEN 'high' THEN 0 WHEN 'medium' THEN 1 WHEN 'low' THEN 2 ELSE 3 END,
+                    cards.id""",
+        (user_id,),
+    ).fetchall()
+    return [
+        {
+            "id": f"card-{row['id']}",
+            "title": row["title"],
+            "details": row["details"],
+            "priority": row["priority"],
+            "dueDate": row["due_date"],
+            "boardId": f"board-{row['board_id']}",
+            "boardTitle": row["board_title"],
+            "columnTitle": row["column_title"],
+            "doneColumnId": f"col-{row['done_column_id']}",
+        }
+        for row in rows
+    ]
+
+
 def _check_column(conn: sqlite3.Connection, board_id: int, column_id: int) -> None:
     if not conn.execute(
         "SELECT 1 FROM columns WHERE id = ? AND board_id = ?", (column_id, board_id)

@@ -29,3 +29,16 @@ def test_chat_sets_priority_and_due_date(signed_in, board_id):
     card = board["cards"][card_id]
     assert (card["title"], card["priority"]) == ("Pay taxes", "high")
     assert card["dueDate"] == (date.today() + timedelta(days=1)).isoformat()
+
+
+@live
+def test_plan_board_from_a_goal(signed_in, board_id):
+    response = signed_in.post("/api/boards/plan", json={"goal": "Run a 10k race in 8 weeks"})
+    assert response.status_code == 201
+    new_board = response.json()[-1]
+    board = signed_in.get(f"/api/boards/{new_board['id']}").json()
+    backlog = board["columns"][0]["cardIds"]
+    assert 5 <= len(backlog) <= 12
+    due_dates = [board["cards"][card_id]["dueDate"] for card_id in backlog]
+    assert all(due_dates)
+    assert max(due_dates) <= (date.today() + timedelta(weeks=9)).isoformat()

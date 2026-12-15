@@ -157,3 +157,46 @@ def test_limits_message_and_history(signed_in, board_id, model, message, history
     history = [{"role": "user", "content": "Earlier"}] * history_length
     response = signed_in.post(f"/api/boards/{board_id}/chat", json={"message": message, "history": history})
     assert response.status_code == status
+
+
+PLAN = ai.BoardPlan(
+    title="Launch podcast",
+    cards=[
+        ai.PlannedCard(title="Pick a name", details="Name chosen.", priority="high", due_date=date(2027, 1, 8)),
+        ai.PlannedCard(title="Record pilot", details="", priority="none", due_date=None),
+    ],
+)
+
+
+def test_plan_creates_a_board_from_a_goal(signed_in, board_id, model):
+    model.result = PLAN
+    response = signed_in.post("/api/boards/plan", json={"goal": "Launch a podcast by February"})
+    assert response.status_code == 201
+    boards = response.json()
+    assert [board["title"] for board in boards] == ["My board", "Launch podcast"]
+
+    board = signed_in.get(f"/api/boards/{boards[1]['id']}").json()
+    assert [column["title"] for column in board["columns"]] == ["Backlog", "Discovery", "In Progress", "Review", "Done"]
+    cards = [board["cards"][card_id] for card_id in board["columns"][0]["cardIds"]]
+    assert [(c["title"], c["details"], c["priority"], c["dueDate"]) for c in cards] == [
+        ("Pick a name", "Name chosen.", "high", "2027-01-08"),
+        ("Record pilot", "", "none", None),
+    ]
+
+    (request,) = model.requests
+    system, user = request["messages"]
+    assert f"Today is {date.today():%A, %Y-%m-%d}." in system["content"]
+    assert user == {"role": "user", "content": "Launch a podcast by February"}
+    assert request["response_format"] is ai.BoardPlan
+
+
+def test_failed_plan_creates_nothing(signed_in, board_id, model):
+    model.error = OpenAIError("down")
+    assert signed_in.post("/api/boards/plan", json={"goal": "Anything"}).status_code == 502
+    assert len(signed_in.get("/api/boards").json()) == 1
+
+
+@pytest.mark.parametrize("goal", ["", "x" * 1001])
+def test_plan_goal_is_validated(signed_in, model, goal):
+    assert signed_in.post("/api/boards/plan", json={"goal": goal}).status_code == 422
+    assert model.requests == []

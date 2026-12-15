@@ -71,16 +71,32 @@ def client() -> OpenAI:
     return OpenAI(base_url="https://openrouter.ai/api/v1", api_key=os.environ.get("OPENROUTER_API_KEY"))
 
 
-def plan_changes(board: dict, history: list[dict], message: str) -> ChatResult:
-    messages = [
-        {"role": "system", "content": SYSTEM_PROMPT.format(today=date.today().strftime("%A, %Y-%m-%d")) + json.dumps(board)},
-        *history,
-        {"role": "user", "content": message},
-    ]
+PLAN_PROMPT = """You turn a goal into a Kanban board of concrete tasks. Today is {today}.
+
+Return a short board `title` (at most 6 words) and 5 to 12 `cards` in the order they should be done. Each card has a short `title`, `details` with one sentence on what done looks like, a `priority` (none, low, medium or high; high only for the few tasks that block the rest), and a `due_date` (YYYY-MM-DD). If the goal has a deadline, spread the due dates up to it; otherwise use null. Write in the language of the goal."""
+
+
+class PlannedCard(BaseModel):
+    title: str = Field(min_length=1)
+    details: str
+    priority: db.Priority
+    due_date: date | None
+
+
+class BoardPlan(BaseModel):
+    title: str = Field(min_length=1, max_length=80)
+    cards: list[PlannedCard]
+
+
+def today() -> str:
+    return date.today().strftime("%A, %Y-%m-%d")
+
+
+def _parse[T: BaseModel](messages: list[dict], response_format: type[T]) -> T:
     completion = client().chat.completions.parse(
         model=MODEL,
         messages=messages,
-        response_format=ChatResult,
+        response_format=response_format,
         reasoning_effort="low",
         extra_body=EXTRA_BODY,
     )
@@ -88,3 +104,20 @@ def plan_changes(board: dict, history: list[dict], message: str) -> ChatResult:
     if result is None:
         raise OpenAIError("The model returned no result")
     return result
+
+
+def plan_changes(board: dict, history: list[dict], message: str) -> ChatResult:
+    messages = [
+        {"role": "system", "content": SYSTEM_PROMPT.format(today=today()) + json.dumps(board)},
+        *history,
+        {"role": "user", "content": message},
+    ]
+    return _parse(messages, ChatResult)
+
+
+def plan_board(goal: str) -> BoardPlan:
+    messages = [
+        {"role": "system", "content": PLAN_PROMPT.format(today=today())},
+        {"role": "user", "content": goal},
+    ]
+    return _parse(messages, BoardPlan)
