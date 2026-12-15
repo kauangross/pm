@@ -86,30 +86,30 @@ Success criteria: the board is only visible after signing in, logout works, and 
 
 ## Part 5: Database modeling (user sign-off)
 
-- [ ] Write `docs/DATABASE.md` with the proposed normalized schema. Starting proposal:
-  - `users(id, username unique, password_hash, created_at)`
+- [x] Write `docs/DATABASE.md` with the proposed normalized schema. Starting proposal:
+  - `users(id, username unique, created_at)` (no password column while sign in is hardcoded)
   - `boards(id, user_id unique -> users, created_at)` (one board per user for the MVP)
   - `columns(id, board_id -> boards, title, position)`
   - `cards(id, column_id -> columns, title, details, position)`
-- [ ] Document ordering (integer `position` within a column, rewritten on move), id format exposed by the API (prefixed strings such as `col-3` and `card-12` so the frontend drag logic keeps working), and seeding (on first sign-in a user gets a board with the 5 default columns: Backlog, Discovery, In Progress, Review, Done)
-- [ ] Document how the database file is created and where it lives (Docker volume)
-- [ ] User sign-off
+- [x] Document ordering (integer `position` within a column, rewritten on move), id format exposed by the API (prefixed strings such as `col-3` and `card-12` so the frontend drag logic keeps working), and seeding (on first sign-in a user gets a board with the 5 default columns: Backlog, Discovery, In Progress, Review, Done)
+- [x] Document how the database file is created and where it lives (Docker volume)
+- [x] User sign-off
 
 Success criteria: the user approves `docs/DATABASE.md`.
 
 ## Part 6: Backend
 
-- [ ] SQLite access with the standard library `sqlite3`; schema created on startup if the file does not exist
-- [ ] Seed the `user` row and their default board on first sign-in
-- [ ] Routes, all requiring the session cookie and scoped to the signed-in user:
+- [x] SQLite access with the standard library `sqlite3`; schema created on startup if the file does not exist
+- [x] Seed the `user` row and their default board on first sign-in
+- [x] Routes, all requiring the session cookie and scoped to the signed-in user:
   - `GET /api/board`
   - `PATCH /api/columns/{id}` (title)
   - `POST /api/cards` (column_id, title, details)
   - `PATCH /api/cards/{id}` (title, details)
   - `POST /api/cards/{id}/move` (column_id, position)
   - `DELETE /api/cards/{id}`
-- [ ] Every route returns the full board
-- [ ] Update `backend/AGENTS.md`
+- [x] Every route returns the full board
+- [x] Update `backend/AGENTS.md`
 
 Tests (pytest, temporary database per test):
 - Database file and schema are created when missing; a new user gets the 5 default columns

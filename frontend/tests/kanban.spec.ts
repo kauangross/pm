@@ -51,3 +51,24 @@ test("moves a card between columns", async ({ page }) => {
   await page.mouse.up();
   await expect(targetColumn.getByTestId("card-card-1")).toBeVisible();
 });
+
+test("moves a card into an empty column", async ({ page }) => {
+  const emptyColumn = page.getByTestId("column-col-discovery");
+  const onlyCard = page.getByTestId("card-card-3");
+  await onlyCard.hover();
+  await onlyCard.getByRole("button", { name: /delete/i }).click();
+  await expect(emptyColumn.locator('[data-testid^="card-"]')).toHaveCount(0);
+
+  const card = page.getByTestId("card-card-1");
+  const cardBox = await card.boundingBox();
+  const columnBox = await emptyColumn.boundingBox();
+  if (!cardBox || !columnBox) {
+    throw new Error("Unable to resolve drag coordinates.");
+  }
+
+  await page.mouse.move(cardBox.x + cardBox.width / 2, cardBox.y + cardBox.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(columnBox.x + columnBox.width / 2, columnBox.y + 80, { steps: 12 });
+  await page.mouse.up();
+  await expect(emptyColumn.getByTestId("card-card-1")).toBeVisible();
+});

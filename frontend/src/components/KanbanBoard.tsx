@@ -8,6 +8,8 @@ import {
   useSensor,
   useSensors,
   closestCorners,
+  pointerWithin,
+  type CollisionDetection,
   type DragEndEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
@@ -15,6 +17,14 @@ import { KanbanColumn } from "@/components/KanbanColumn";
 import { KanbanCardPreview } from "@/components/KanbanCardPreview";
 import { BrandMark, secondaryButtonClass } from "@/components/styles";
 import { createId, initialData, moveCard, type BoardData } from "@/lib/kanban";
+
+// Prefer what is under the pointer: the card if over one, else the column (also
+// when it is empty). closestCorners alone favors small cards in nearby columns
+// over a tall empty column, so drops there failed.
+const collisionDetection: CollisionDetection = (args) => {
+  const underPointer = pointerWithin(args);
+  return underPointer.length > 0 ? underPointer : closestCorners(args);
+};
 
 type KanbanBoardProps = {
   onLogout: () => void;
@@ -118,7 +128,7 @@ export const KanbanBoard = ({ onLogout }: KanbanBoardProps) => {
       <main className="flex flex-1 flex-col overflow-x-auto p-6">
         <DndContext
           sensors={sensors}
-          collisionDetection={closestCorners}
+          collisionDetection={collisionDetection}
           onDragStart={handleDragStart}
           onDragEnd={handleDragEnd}
         >

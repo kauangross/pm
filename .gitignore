@@ -178,3 +178,6 @@ cython_debug/
 # Playwright
 frontend/test-results/
 frontend/playwright-report/
+
+# SQLite database when the backend runs outside Docker
+backend/data/

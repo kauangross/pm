@@ -1,11 +1,4 @@
-from fastapi.testclient import TestClient
-
-from app.main import app
-
-
-def test_session_flow():
-    client = TestClient(app)
-
+def test_session_flow(client):
     response = client.post("/api/login", json={"username": "user", "password": "password"})
     assert response.status_code == 200
     assert "session" in client.cookies
@@ -16,9 +9,7 @@ def test_session_flow():
     assert client.get("/api/me").status_code == 401
 
 
-def test_wrong_credentials():
-    client = TestClient(app)
-
+def test_wrong_credentials(client):
     response = client.post("/api/login", json={"username": "user", "password": "wrong"})
     assert response.status_code == 401
     assert "session" not in client.cookies
