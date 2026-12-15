@@ -30,7 +30,7 @@ For the MVP, this will run locally (in a docker container)
 
 ## Current State
 
-The app runs in Docker: sign in, and a Kanban board persisted per user in SQLite. The AI chat is not built yet. See docs/PLAN.md for progress.
+The MVP is complete: the app runs in Docker with sign in, a Kanban board persisted per user in SQLite, and an AI chat sidebar that creates, edits, moves and deletes cards. See docs/PLAN.md for how it was built and the decisions made.
 
 Each area has its own AGENTS.md describing the code: `frontend/`, `backend/` and `scripts/`. The database is documented in `docs/DATABASE.md`.
 
