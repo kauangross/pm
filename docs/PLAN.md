@@ -281,3 +281,12 @@ Result: backend 36 passed (2 live), 99% coverage; frontend 15 unit tests, 88% co
 - [x] Held back, both because the lint toolchain does not support them yet: ESLint 10 (it works, but `eslint-plugin-import`, `jsx-a11y` and `react` inside `eslint-config-next` declare ESLint 9 at most, so the dependency tree is invalid) and TypeScript 7 (`typescript-eslint` supports TypeScript below 6.1, so the range is `~6.0.3`)
 - [x] Coverage reads 87% instead of 91% for the same code and tests: Vitest 5 measures it differently
 - [x] After each step: lint, type check, unit tests and build; e2e tests after the minor updates and at the end
+
+### Accounts and several boards per user
+
+- [x] Accounts: `POST /api/register` (username 3 to 32 of letters, digits, `.`, `_`, `-`; password 8 to 128), scrypt password hashes from the standard library (no new dependency), sessions stored in SQLite for 30 days instead of in memory, so a restart no longer logs everyone out. The demo account `user` / `password` is created on startup
+- [x] Several boards per user: list, create (with the 5 default columns), rename, delete (409 for the last board). Board routes move under `/api/boards/{id}` and the chat to `/api/boards/{id}/chat`. Column and card routes keep their paths and find their board through the id; a card cannot move to a column of another board
+- [x] Migration instead of a volume reset: the database records its schema version in `PRAGMA user_version`, and startup migrates the MVP schema (adds the password hash for `password`, rebuilds `boards` without `UNIQUE` and with a title) in one transaction. Tested on a database built with the old schema. The existing `pm-data` volume keeps its board and cards
+- [x] Frontend: Create account mode in the sign in form; `Workspace` with the board list sidebar (create inline, delete after a confirm, the open board marked with `aria-current`); the board title is editable in place (`EditableTitle`, shared with column titles); the chat toggle moved next to the board title
+- [x] The e2e keyboard test waits until the card is over the target column. With the 208px sidebar, the board is narrower than its grid, so the first ArrowRight scrolls the board and the card lands over its own column; the old check ("no longer over the card itself") accepted that and dropped the card where it was. A second ArrowRight moves it, which is dnd-kit's normal behavior
+- [x] Backend 61 passed (1 live skipped), 99% coverage; frontend 30 unit tests; 12 e2e tests passing twice in a row on fresh containers

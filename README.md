@@ -29,10 +29,10 @@ The questions behind it:
 
 ## Features
 
-- Sign in (hardcoded `user` / `password` for the MVP; the database supports multiple users)
-- One Kanban board per user, with five fixed columns that can be renamed
+- Accounts: create one or use the demo account `user` / `password`; passwords are hashed and sessions last 30 days
+- Several Kanban boards per user: create, rename, switch and delete them; each has five fixed columns that can be renamed
 - Cards can be added, edited, deleted and moved with drag and drop
-- AI chat sidebar: ask in plain language and the assistant changes the board, which updates on screen right away
+- AI chat sidebar: ask in plain language and the assistant changes the open board, which updates on screen right away
 - Everything is persisted in SQLite and runs in a single Docker container
 
 ## Tech stack
@@ -55,7 +55,7 @@ scripts/start.sh   # Windows: scripts\start.ps1
 scripts/stop.sh    # Windows: scripts\stop.ps1
 ```
 
-Open http://localhost:8000 and sign in with `user` / `password`. Data is kept in the `pm-data` Docker volume.
+Open http://localhost:8000 and create an account, or sign in with `user` / `password`. Data is kept in the `pm-data` Docker volume.
 
 ## Tests
 

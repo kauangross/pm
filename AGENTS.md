@@ -3,19 +3,17 @@
 ## Business Requirements
 
 This project is building a Project Management App. Key features:
-- A user can sign in
-- When signed in, the user sees a Kanban board representing their project
+- A user can create an account and sign in
+- A user has several Kanban boards, one per project, and can create, rename, switch between and delete them
 - The Kanban board has fixed columns that can be renamed
 - The cards on the Kanban board can be added, edited, deleted and moved with drag and drop
 - There is an AI chat feature in a sidebar; the AI is able to create / edit / move / delete one or more cards
 
 ## Limitations
 
-For the MVP, there will only be a user sign in (hardcoded to 'user' and 'password') but the database will support multiple users for future.
+Accounts are username and password only (no email, no password reset). A demo account `user` / `password` is created on startup.
 
-For the MVP, there will only be 1 Kanban board per signed in user.
-
-For the MVP, this will run locally (in a docker container)
+This runs locally (in a docker container)
 
 ## Technical Decisions
 
@@ -30,7 +28,7 @@ For the MVP, this will run locally (in a docker container)
 
 ## Current State
 
-The MVP is complete: the app runs in Docker with sign in, a Kanban board persisted per user in SQLite, and an AI chat sidebar that creates, edits, moves and deletes cards. See docs/PLAN.md for how it was built and the decisions made.
+The MVP is complete and is being extended: the app runs in Docker with accounts (hashed passwords, sessions stored in SQLite), several Kanban boards per user, and an AI chat sidebar that creates, edits, moves and deletes cards on the open board. See docs/PLAN.md for how it was built and the decisions made.
 
 Each area has its own AGENTS.md describing the code: `frontend/`, `backend/` and `scripts/`. The database is documented in `docs/DATABASE.md`.
 
