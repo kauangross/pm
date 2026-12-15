@@ -24,14 +24,18 @@ class ChatRequest(BaseModel):
     history: list[Message] = Field(default=[], max_length=MAX_HISTORY)
 
 
+def card_fields(operation: ai.CreateCard | ai.UpdateCard) -> db.CardFields:
+    return db.CardFields(operation.title, operation.details, operation.priority, operation.due_date)
+
+
 def apply(conn: sqlite3.Connection, board_id: int, operation: ai.Operation) -> None:
     match operation:
         case ai.CreateCard():
             column_id = db.parse_id(operation.column_id, "col")
-            db.create_card(conn, board_id, column_id, operation.title, operation.details)
+            db.create_card(conn, board_id, column_id, card_fields(operation))
         case ai.UpdateCard():
             card_id = db.parse_id(operation.card_id, "card")
-            db.update_card(conn, board_id, card_id, operation.title, operation.details)
+            db.update_card(conn, board_id, card_id, card_fields(operation))
         case ai.MoveCard():
             card_id = db.parse_id(operation.card_id, "card")
             column_id = db.parse_id(operation.column_id, "col")

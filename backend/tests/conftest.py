@@ -37,5 +37,5 @@ def other_user(client):
         column_id = conn.execute(
             "SELECT id FROM columns WHERE board_id = ? ORDER BY position", (board,)
         ).fetchone()["id"]
-        card_id = db.create_card(conn, board, column_id, "Private", "")
+        card_id = db.create_card(conn, board, column_id, db.CardFields("Private"))
     return f"board-{board}", f"col-{column_id}", f"card-{card_id}"

@@ -1,4 +1,5 @@
 import json
+from datetime import date
 from types import SimpleNamespace
 
 import pytest
@@ -43,8 +44,9 @@ def setup_board(client, board_id) -> tuple[list[str], list[str]]:
 def test_applies_all_operation_types(signed_in, board_id, model):
     columns, (a, b, c) = setup_board(signed_in, board_id)
     model.result = operations(
-        {"type": "create_card", "column_id": columns[1], "title": "New", "details": "Made by AI"},
-        {"type": "update_card", "card_id": a, "title": "A2", "details": "Edited"},
+        {"type": "create_card", "column_id": columns[1], "title": "New", "details": "Made by AI",
+         "priority": "low", "due_date": "2027-03-01"},
+        {"type": "update_card", "card_id": a, "title": "A2", "details": "Edited", "priority": "high", "due_date": None},
         {"type": "move_card", "card_id": b, "column_id": columns[1], "position": 0},
         {"type": "delete_card", "card_id": c},
     )
@@ -56,10 +58,12 @@ def test_applies_all_operation_types(signed_in, board_id, model):
 
     board = body["board"]
     assert board["columns"][0]["cardIds"] == [a]
-    assert board["cards"][a] == {"id": a, "title": "A2", "details": "Edited"}
+    assert board["cards"][a] == {"id": a, "title": "A2", "details": "Edited", "priority": "high", "dueDate": None}
     first, new = board["columns"][1]["cardIds"]
     assert first == b
-    assert board["cards"][new]["title"] == "New"
+    assert board["cards"][new] == {
+        "id": new, "title": "New", "details": "Made by AI", "priority": "low", "dueDate": "2027-03-01"
+    }
     assert c not in board["cards"]
     assert signed_in.get(f"/api/boards/{board_id}").json() == board
 
@@ -79,9 +83,15 @@ def test_sends_board_and_history_to_model(signed_in, board_id, model):
     system, *rest = request["messages"]
     assert system["role"] == "system"
     assert json.dumps(before) in system["content"]
+    assert f"Today is {date.today():%A, %Y-%m-%d}." in system["content"]
     assert rest == [*history, {"role": "user", "content": "What is on my board?"}]
     assert request["model"] == "openai/gpt-oss-120b"
     assert request["response_format"] is ai.ChatResult
+
+
+@pytest.mark.parametrize("operation", [ai.CreateCard, ai.UpdateCard, ai.MoveCard, ai.DeleteCard])
+def test_operation_type_comes_first(operation):
+    assert next(iter(operation.model_fields)) == "type"
 
 
 def card_on_second_board(client) -> str:
@@ -100,8 +110,8 @@ def test_bad_id_applies_nothing(signed_in, board_id, model, other_user, bad_card
     }.get(bad_card, bad_card)
     before = signed_in.get(f"/api/boards/{board_id}").json()
     model.result = operations(
-        {"type": "create_card", "column_id": columns[0], "title": "New", "details": ""},
-        {"type": "update_card", "card_id": a, "title": "A2", "details": ""},
+        {"type": "create_card", "column_id": columns[0], "title": "New", "details": "", "priority": "none", "due_date": None},
+        {"type": "update_card", "card_id": a, "title": "A2", "details": "", "priority": "none", "due_date": None},
         {"type": "delete_card", "card_id": card_id},
     )
 
@@ -116,7 +126,7 @@ def invalid_reply_error(reply: str):
         return error
 
 
-EMPTY_TITLE = {"type": "create_card", "column_id": "col-1", "title": "", "details": ""}
+EMPTY_TITLE = {"type": "create_card", "column_id": "col-1", "title": "", "details": "", "priority": "none", "due_date": None}
 
 
 @pytest.mark.parametrize(

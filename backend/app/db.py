@@ -3,8 +3,9 @@ import secrets
 import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
+from datetime import date
 from pathlib import Path
-from typing import NamedTuple
+from typing import Literal, NamedTuple
 
 from fastapi import HTTPException
 
@@ -17,7 +18,8 @@ DEFAULT_BOARD_TITLE = "My board"
 DEMO_USERNAME = "user"
 DEMO_PASSWORD = "password"
 SESSION_DAYS = 30
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
+Priority = Literal["none", "low", "medium", "high"]
 
 BOARDS_TABLE = """
 CREATE TABLE IF NOT EXISTS {name} (
@@ -44,9 +46,10 @@ CREATE TABLE IF NOT EXISTS sessions (
 """ + BOARDS_TABLE.format(name="boards") + """
 CREATE TABLE IF NOT EXISTS columns (
     id       INTEGER PRIMARY KEY,
-    board_id INTEGER NOT NULL REFERENCES boards(id) ON DELETE CASCADE,
-    title    TEXT NOT NULL,
-    position INTEGER NOT NULL
+    board_id  INTEGER NOT NULL REFERENCES boards(id) ON DELETE CASCADE,
+    title     TEXT NOT NULL,
+    position  INTEGER NOT NULL,
+    wip_limit INTEGER
 );
 
 CREATE TABLE IF NOT EXISTS cards (
@@ -54,7 +57,9 @@ CREATE TABLE IF NOT EXISTS cards (
     column_id INTEGER NOT NULL REFERENCES columns(id) ON DELETE CASCADE,
     title     TEXT NOT NULL,
     details   TEXT NOT NULL DEFAULT '',
-    position  INTEGER NOT NULL
+    position  INTEGER NOT NULL,
+    priority  TEXT NOT NULL DEFAULT 'none',
+    due_date  TEXT
 );
 """
 
@@ -76,6 +81,15 @@ def _migrate_from_v0(conn: sqlite3.Connection) -> None:
     conn.execute("ALTER TABLE boards_v1 RENAME TO boards")
 
 
+def _migrate_from_v1(conn: sqlite3.Connection) -> None:
+    conn.execute("ALTER TABLE columns ADD COLUMN wip_limit INTEGER")
+    conn.execute("ALTER TABLE cards ADD COLUMN priority TEXT NOT NULL DEFAULT 'none'")
+    conn.execute("ALTER TABLE cards ADD COLUMN due_date TEXT")
+
+
+MIGRATIONS = [_migrate_from_v0, _migrate_from_v1]
+
+
 def init_db() -> None:
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(DB_PATH, autocommit=True)
@@ -84,8 +98,9 @@ def init_db() -> None:
         conn.execute("BEGIN IMMEDIATE")
         (version,) = conn.execute("PRAGMA user_version").fetchone()
         has_tables = conn.execute("SELECT 1 FROM sqlite_master WHERE name = 'users'").fetchone()
-        if version == 0 and has_tables:
-            _migrate_from_v0(conn)
+        if has_tables:
+            for migrate in MIGRATIONS[version:]:
+                migrate(conn)
         conn.executescript(SCHEMA)
         conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
         create_user(conn, DEMO_USERNAME, DEMO_PASSWORD)
@@ -231,10 +246,11 @@ def card_board(conn: sqlite3.Connection, user_id: int, card_id: int) -> int:
 def get_board(conn: sqlite3.Connection, board_id: int) -> dict:
     (title,) = conn.execute("SELECT title FROM boards WHERE id = ?", (board_id,)).fetchone()
     columns = conn.execute(
-        "SELECT id, title FROM columns WHERE board_id = ? ORDER BY position", (board_id,)
+        "SELECT id, title, wip_limit FROM columns WHERE board_id = ? ORDER BY position", (board_id,)
     ).fetchall()
     cards = conn.execute(
-        """SELECT cards.id, cards.column_id, cards.title, cards.details FROM cards
+        """SELECT cards.id, cards.column_id, cards.title, cards.details, cards.priority, cards.due_date
+           FROM cards
            JOIN columns ON columns.id = cards.column_id
            WHERE columns.board_id = ? ORDER BY cards.position""",
         (board_id,),
@@ -246,6 +262,7 @@ def get_board(conn: sqlite3.Connection, board_id: int) -> dict:
             {
                 "id": f"col-{column['id']}",
                 "title": column["title"],
+                "wipLimit": column["wip_limit"],
                 "cardIds": [f"card-{card['id']}" for card in cards if card["column_id"] == column["id"]],
             }
             for column in columns
@@ -255,6 +272,8 @@ def get_board(conn: sqlite3.Connection, board_id: int) -> dict:
                 "id": f"card-{card['id']}",
                 "title": card["title"],
                 "details": card["details"],
+                "priority": card["priority"],
+                "dueDate": card["due_date"],
             }
             for card in cards
         },
@@ -285,27 +304,42 @@ def _close_gap(conn: sqlite3.Connection, column_id: int, position: int) -> None:
     )
 
 
-def rename_column(conn: sqlite3.Connection, board_id: int, column_id: int, title: str) -> None:
+def update_column(
+    conn: sqlite3.Connection, board_id: int, column_id: int, title: str, wip_limit: int | None
+) -> None:
     _check_column(conn, board_id, column_id)
-    conn.execute("UPDATE columns SET title = ? WHERE id = ?", (title, column_id))
+    conn.execute(
+        "UPDATE columns SET title = ?, wip_limit = ? WHERE id = ?", (title, wip_limit, column_id)
+    )
 
 
-def create_card(
-    conn: sqlite3.Connection, board_id: int, column_id: int, title: str, details: str
-) -> int:
+class CardFields(NamedTuple):
+    title: str
+    details: str = ""
+    priority: Priority = "none"
+    due_date: date | None = None
+
+
+def create_card(conn: sqlite3.Connection, board_id: int, column_id: int, card: CardFields) -> int:
     _check_column(conn, board_id, column_id)
     (count,) = conn.execute("SELECT COUNT(*) FROM cards WHERE column_id = ?", (column_id,)).fetchone()
     return conn.execute(
-        "INSERT INTO cards (column_id, title, details, position) VALUES (?, ?, ?, ?)",
-        (column_id, title, details, count),
+        """INSERT INTO cards (column_id, title, details, priority, due_date, position)
+           VALUES (?, ?, ?, ?, ?, ?)""",
+        (column_id, card.title, card.details, card.priority, _iso(card.due_date), count),
     ).lastrowid
 
 
-def update_card(
-    conn: sqlite3.Connection, board_id: int, card_id: int, title: str, details: str
-) -> None:
+def update_card(conn: sqlite3.Connection, board_id: int, card_id: int, card: CardFields) -> None:
     _get_card(conn, board_id, card_id)
-    conn.execute("UPDATE cards SET title = ?, details = ? WHERE id = ?", (title, details, card_id))
+    conn.execute(
+        "UPDATE cards SET title = ?, details = ?, priority = ?, due_date = ? WHERE id = ?",
+        (card.title, card.details, card.priority, _iso(card.due_date), card_id),
+    )
+
+
+def _iso(day: date | None) -> str | None:
+    return day.isoformat() if day else None
 
 
 def move_card(

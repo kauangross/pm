@@ -1,3 +1,4 @@
+from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
@@ -17,17 +18,21 @@ class BoardTitle(BaseModel):
 
 class ColumnUpdate(BaseModel):
     title: str = Field(min_length=1)
-
-
-class CardCreate(BaseModel):
-    column_id: str
-    title: str = Field(min_length=1)
-    details: str = ""
+    wip_limit: int | None = Field(default=None, ge=1, le=99)
 
 
 class CardUpdate(BaseModel):
     title: str = Field(min_length=1)
     details: str = ""
+    priority: db.Priority = "none"
+    due_date: date | None = None
+
+    def fields(self) -> db.CardFields:
+        return db.CardFields(self.title, self.details, self.priority, self.due_date)
+
+
+class CardCreate(CardUpdate):
+    column_id: str
 
 
 class CardMove(BaseModel):
@@ -69,11 +74,11 @@ def delete_board(board_id: str, user: User):
 
 
 @router.patch("/columns/{column_id}")
-def rename_column(column_id: str, body: ColumnUpdate, user: User):
+def update_column(column_id: str, body: ColumnUpdate, user: User):
     with db.connect() as conn:
         column = db.parse_id(column_id, "col")
         board_id = db.column_board(conn, user.id, column)
-        db.rename_column(conn, board_id, column, body.title)
+        db.update_column(conn, board_id, column, body.title, body.wip_limit)
         return db.get_board(conn, board_id)
 
 
@@ -82,7 +87,7 @@ def create_card(body: CardCreate, user: User):
     with db.connect() as conn:
         column = db.parse_id(body.column_id, "col")
         board_id = db.column_board(conn, user.id, column)
-        db.create_card(conn, board_id, column, body.title, body.details)
+        db.create_card(conn, board_id, column, body.fields())
         return db.get_board(conn, board_id)
 
 
@@ -91,7 +96,7 @@ def update_card(card_id: str, body: CardUpdate, user: User):
     with db.connect() as conn:
         card = db.parse_id(card_id, "card")
         board_id = db.card_board(conn, user.id, card)
-        db.update_card(conn, board_id, card, body.title, body.details)
+        db.update_card(conn, board_id, card, body.fields())
         return db.get_board(conn, board_id)
 
 

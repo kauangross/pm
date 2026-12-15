@@ -75,19 +75,63 @@ def test_rename_column(signed_in, board_id):
     assert board["columns"][0]["title"] == "Ideas"
 
 
-def test_rename_column_rejects_empty_title(signed_in, board_id):
+def test_set_and_clear_wip_limit(signed_in, board_id):
+    column_id = column_ids(signed_in, board_id)[2]
+    board = signed_in.patch(f"/api/columns/{column_id}", json={"title": "Doing", "wip_limit": 3}).json()
+    assert board["columns"][2] == {"id": column_id, "title": "Doing", "wipLimit": 3, "cardIds": []}
+
+    board = signed_in.patch(f"/api/columns/{column_id}", json={"title": "Doing"}).json()
+    assert board["columns"][2]["wipLimit"] is None
+
+
+def test_wip_limit_is_not_enforced(signed_in, board_id):
     column_id = column_ids(signed_in, board_id)[0]
-    assert signed_in.patch(f"/api/columns/{column_id}", json={"title": ""}).status_code == 422
+    signed_in.patch(f"/api/columns/{column_id}", json={"title": "Backlog", "wip_limit": 1})
+    assert len(add_cards(signed_in, column_id, "A", "B")) == 2
+
+
+@pytest.mark.parametrize("body", [{"title": ""}, {"title": "X", "wip_limit": 0}, {"title": "X", "wip_limit": 100}])
+def test_column_update_is_validated(signed_in, board_id, body):
+    column_id = column_ids(signed_in, board_id)[0]
+    assert signed_in.patch(f"/api/columns/{column_id}", json=body).status_code == 422
 
 
 def test_create_and_update_card(signed_in, board_id):
     column_id = column_ids(signed_in, board_id)[0]
     first, second = add_cards(signed_in, column_id, "First", "Second")
+    assert signed_in.get(f"/api/boards/{board_id}").json()["cards"][first] == {
+        "id": first, "title": "First", "details": "", "priority": "none", "dueDate": None
+    }
 
-    board = signed_in.patch(f"/api/cards/{second}", json={"title": "Renamed", "details": "Notes"}).json()
+    board = signed_in.patch(
+        f"/api/cards/{second}",
+        json={"title": "Renamed", "details": "Notes", "priority": "high", "due_date": "2027-01-31"},
+    ).json()
     assert card_ids_in(board, column_id) == [first, second]
-    assert board["cards"][second] == {"id": second, "title": "Renamed", "details": "Notes"}
-    assert board["cards"][first]["details"] == ""
+    assert board["cards"][second] == {
+        "id": second, "title": "Renamed", "details": "Notes", "priority": "high", "dueDate": "2027-01-31"
+    }
+
+    board = signed_in.patch(f"/api/cards/{second}", json={"title": "Renamed"}).json()
+    assert board["cards"][second]["priority"] == "none"
+    assert board["cards"][second]["dueDate"] is None
+
+
+def test_create_card_with_priority_and_due_date(signed_in, board_id):
+    column_id = column_ids(signed_in, board_id)[0]
+    board = signed_in.post(
+        "/api/cards", json={"column_id": column_id, "title": "Ship", "priority": "medium", "due_date": "2027-02-01"}
+    ).json()
+    card = board["cards"][card_ids_in(board, column_id)[0]]
+    assert (card["priority"], card["dueDate"]) == ("medium", "2027-02-01")
+
+
+@pytest.mark.parametrize("change", [{"priority": "urgent"}, {"due_date": "31/01/2027"}, {"due_date": "2027-02-30"}])
+def test_card_fields_are_validated(signed_in, board_id, change):
+    column_id = column_ids(signed_in, board_id)[0]
+    (card,) = add_cards(signed_in, column_id, "Card")
+    assert signed_in.post("/api/cards", json={"column_id": column_id, "title": "X", **change}).status_code == 422
+    assert signed_in.patch(f"/api/cards/{card}", json={"title": "X", **change}).status_code == 422
 
 
 def test_move_card_within_column(signed_in, board_id):
