@@ -52,7 +52,8 @@ users 1──n sessions
 ```
 
 - `password_hash` is `scrypt$<salt>$<digest>` in hex (`backend/app/security.py`); passwords are never stored.
-- A session is a random token (the `session` cookie) valid for 30 days. Log out deletes it; an expired one is rejected. Sessions survive restarts.
+- A session is a random token (the `session` cookie) valid for 30 days. Log out deletes it; an expired one is rejected and removed the next time anyone signs in. Sessions survive restarts.
+- `users_username_nocase` is a unique index on `username COLLATE NOCASE`: usernames are unique ignoring case, and sign in looks them up the same way. It is created with `IF NOT EXISTS` on every startup, so it needs no migration step.
 - `cards.priority` is `none`, `low`, `medium` or `high`; `cards.due_date` is an ISO date (`YYYY-MM-DD`) or NULL. Both are validated by the API, not by SQLite.
 - `columns.wip_limit` (1 to 99, or NULL for none) is a soft limit: the UI warns when a column holds more cards, but nothing is refused.
 - A user always keeps at least one board: deleting the last one returns 409. Deleting a board removes its columns and cards (cascade).

@@ -304,3 +304,13 @@ Result: backend 36 passed (2 live), 99% coverage; frontend 15 unit tests, 88% co
 - [x] Focus: `GET /api/focus` returns the user's open cards (not in their board's last column) with a due date or high priority, across all boards, ordered by due date and then priority. The frontend groups them by the local date (Overdue, Today, Upcoming, High priority with no date), links each card to its board and marks it done by moving it to the last column. "Done" means the last column rather than a new flag, so the board stays the single source of truth
 - [x] Plan with AI: `POST /api/boards/plan {goal}` asks the model for a `BoardPlan` (title, 5 to 12 ordered cards with priority and due date up to the goal's deadline, in the goal's language) and creates the board with the cards in Backlog in one transaction; nothing is created when the model fails (502). Checked against the live API in English and Portuguese, and with a live test
 - [x] Backend 82 passed (3 live, run with the key), 99% coverage; frontend 49 unit tests, 92% coverage; 15 e2e tests
+
+### Review of the accounts, cards and Focus work
+
+Each defect was reproduced by a test that failed before the fix.
+
+- [x] A failed board rename left the unsaved title in the heading (the same class of bug as code review finding 8 for columns). `onRename` now reports whether it saved; the title is applied only then, otherwise the title input remounts with the saved title
+- [x] A WIP limit outside 1 to 99, or not a whole number, was sent to the backend, rejected with 422 and shown as "Could not save your change.". The input's own validation (`min`, `max`, integer `step`) now decides, and an invalid value closes the input without a request
+- [x] Usernames were case sensitive, so `Ana` and `ana` could be two accounts. A unique index on `username COLLATE NOCASE` and a case-insensitive lookup make them one; checked on a copy of the real database, where the lookup uses the index
+- [x] Expired sessions stayed in the table forever; creating a session now deletes them
+- [x] Backend 84 passed (3 live skipped without the key), 99% coverage; frontend 53 unit tests, 92% coverage; 15 e2e tests
