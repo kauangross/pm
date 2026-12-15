@@ -71,7 +71,7 @@ There is no unique constraint on `(column_id, position)`, since rewriting positi
 
 ## Ownership
 
-A card belongs to a user through `cards -> columns -> boards -> users`. Every query that reads or changes a board, column or card joins up to `boards.user_id` and filters by the signed-in user. One that does not exist or belongs to another user returns 404. A move checks that the target column is on the card's board, so cards cannot move between boards.
+A card belongs to a user through `cards -> columns -> boards -> users`. Every query that reads or changes a board, column or card joins up to `boards.user_id` and filters by the signed-in user. One that does not exist or belongs to another user returns 404. The Focus query (`focus_cards`) filters by `boards.user_id` the same way; a card is open while it is not in its board's last column (highest `position`). A move checks that the target column is on the card's board, so cards cannot move between boards.
 
 ## API shape
 
