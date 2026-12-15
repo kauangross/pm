@@ -168,16 +168,18 @@ Result: done. 12 unit tests, 5 e2e tests, frontend coverage 86%. Not unit tested
 
 ## Part 8: AI connectivity
 
-- [ ] Add the `openai` package; client with base URL `https://openrouter.ai/api/v1` and `OPENROUTER_API_KEY` from the environment
-- [ ] `backend/app/ai.py` with a function that sends messages to `openai/gpt-oss-120b` (reasoning effort low) and returns the reply
-- [ ] Confirm that the model accepts `response_format` with the Part 9 operations schema (the union of the four operation types, not a toy schema) on OpenRouter, with provider routing `require_parameters` if needed. If the union is rejected (Pydantic unions can produce `oneOf`), use one flat operation object `{type, card_id, column_id, title, details, position}` with the fields an operation does not use set to null
-- [ ] Update `backend/AGENTS.md`
+- [x] Add the `openai` package; client with base URL `https://openrouter.ai/api/v1` and `OPENROUTER_API_KEY` from the environment
+- [x] `backend/app/ai.py` with a function that sends messages to `openai/gpt-oss-120b` (reasoning effort low) and returns the reply
+- [x] Confirm that the model accepts `response_format` with the Part 9 operations schema (the union of the four operation types, not a toy schema) on OpenRouter, with provider routing `require_parameters` if needed. If the union is rejected (Pydantic unions can produce `oneOf`), use one flat operation object `{type, card_id, column_id, title, details, position}` with the fields an operation does not use set to null
+- [x] Update `backend/AGENTS.md`
 
 Tests:
 - pytest live test: ask "What is 2+2?" and check the answer contains 4; skipped when `OPENROUTER_API_KEY` is not set
 - Manual: the same call from inside the running container with `docker exec pm-app python -c ...`
 
 Success criteria: a real response from the model is received inside the container, and the structured output schema for Part 9 is confirmed.
+
+Result: done. `openai` 3.69.1. A plain union of four Pydantic models with a `Literal` `type` field produces `anyOf` (not `oneOf`) and works with `chat.completions.parse`: a request covering all four operation types came back correctly, in under 2 seconds, so the flat fallback is not needed. OpenRouter picked a different provider on each call, so requests set `require_parameters` to keep structured output guaranteed. 24 backend tests (1 live, skipped without key), 99% coverage. The live call also works from inside the container.
 
 ## Part 9: AI with the Kanban board
 

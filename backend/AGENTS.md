@@ -8,6 +8,7 @@ FastAPI app managed with uv (Python 3.15). Runs in Docker on port 8000.
 - `app/auth.py` - hardcoded sign in (`user` / `password`), in-memory sessions keyed by an HTTP-only `session` cookie, and the `current_user` dependency for protected routes. Sign in creates the user's board on first use
 - `app/db.py` - SQLite schema (created on startup), `connect()` (one transaction per call), seeding, and the board operations (read, rename column, create, update, move and delete card). Every operation is scoped to a board id and raises 404 for ids outside it. See `docs/DATABASE.md`
 - `app/board.py` - board routes; thin wrappers around `db.py` that return the full board
+- `app/ai.py` - OpenRouter client (`openai` SDK, `OPENROUTER_API_KEY` from the environment) and `complete(messages)`, which calls `openai/gpt-oss-120b` with low reasoning effort. Requests set `provider.require_parameters` so OpenRouter only routes to providers that support structured output
 - `static/` - not in the repo; the Docker build copies the Next.js static export (`frontend/out`) here. Mounted with `check_dir=False` so the app and tests run without it
 - `tests/` - pytest tests using FastAPI `TestClient`; `conftest.py` points `DB_PATH` at a temporary file per test
 
