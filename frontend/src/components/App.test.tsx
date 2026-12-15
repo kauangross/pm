@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { App } from "@/components/App";
+import { testBoard } from "@/test/api";
 
 // Fake backend: one hardcoded user, session kept in a variable
 const mockBackend = () => {
@@ -17,9 +18,10 @@ const mockBackend = () => {
         signedIn = false;
         return new Response(null);
       }
-      return signedIn
-        ? Response.json({ username: "user" })
-        : new Response(null, { status: 401 });
+      if (!signedIn) {
+        return new Response(null, { status: 401 });
+      }
+      return url === "/api/board" ? Response.json(testBoard) : Response.json({ username: "user" });
     })
   );
 };
@@ -46,7 +48,7 @@ describe("App", () => {
   it("signs in to the board and logs out", async () => {
     render(<App />);
     await signIn("password");
-    expect(await screen.findAllByTestId(/column-/)).toHaveLength(5);
+    expect(await screen.findAllByTestId(/column-/)).toHaveLength(testBoard.columns.length);
 
     await userEvent.click(screen.getByRole("button", { name: /log out/i }));
     expect(await screen.findByLabelText("Username")).toBeInTheDocument();

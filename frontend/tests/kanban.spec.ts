@@ -1,74 +1,89 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { signIn } from "./auth";
+
+// Each run starts with an empty database: columns are col-1 to col-5.
+// Tests share the board, so each one uses its own columns or card titles.
 
 test.beforeEach(async ({ page }) => {
   await signIn(page);
 });
+
+const column = (page: Page, index: number) => page.getByTestId(`column-col-${index}`);
+
+const addCard = async (target: Locator, title: string, details = "") => {
+  await target.getByRole("button", { name: /add a card/i }).click();
+  await target.getByPlaceholder("Card title").fill(title);
+  await target.getByPlaceholder("Details").fill(details);
+  await target.getByRole("button", { name: /add card/i }).click();
+  await expect(target.getByText(title)).toBeVisible();
+};
+
+const drag = async (page: Page, source: Locator, target: Locator) => {
+  const from = await source.boundingBox();
+  const to = await target.boundingBox();
+  if (!from || !to) {
+    throw new Error("Unable to resolve drag coordinates.");
+  }
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(to.x + to.width / 2, to.y + 80, { steps: 12 });
+  await page.mouse.up();
+};
 
 test("loads the kanban board", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Kanban Studio" })).toBeVisible();
   await expect(page.locator('[data-testid^="column-"]')).toHaveCount(5);
 });
 
-test("adds a card to a column", async ({ page }) => {
-  const firstColumn = page.locator('[data-testid^="column-"]').first();
-  await firstColumn.getByRole("button", { name: /add a card/i }).click();
-  await firstColumn.getByPlaceholder("Card title").fill("Playwright card");
-  await firstColumn.getByPlaceholder("Details").fill("Added via e2e.");
-  await firstColumn.getByRole("button", { name: /add card/i }).click();
-  await expect(firstColumn.getByText("Playwright card")).toBeVisible();
-});
+test("board changes persist after reload", async ({ page }) => {
+  const first = column(page, 1);
+  const second = column(page, 2);
+  const last = column(page, 5);
 
-test("edits a card", async ({ page }) => {
-  const card = page.getByTestId("card-card-2");
-  await card.getByRole("button", { name: /edit gather customer signals/i }).click();
-  await card.getByPlaceholder("Card title").fill("Edited title");
-  await card.getByPlaceholder("Details").fill("Edited details");
-  await card.getByRole("button", { name: /save/i }).click();
-  await expect(card.getByText("Edited title")).toBeVisible();
-  await expect(card.getByText("Edited details")).toBeVisible();
-});
+  await addCard(first, "Keep me", "Original details");
+  await addCard(first, "Throwaway");
 
-test("moves a card between columns", async ({ page }) => {
-  const card = page.getByTestId("card-card-1");
-  const targetColumn = page.getByTestId("column-col-review");
-  const cardBox = await card.boundingBox();
-  const columnBox = await targetColumn.boundingBox();
-  if (!cardBox || !columnBox) {
-    throw new Error("Unable to resolve drag coordinates.");
-  }
+  // Pin the card by its test id: while editing, the title is an input value, not text
+  const keptId = await first.locator("article", { hasText: "Keep me" }).getAttribute("data-testid");
+  const kept = page.getByTestId(keptId!);
+  await kept.hover();
+  await kept.getByRole("button", { name: /edit/i }).click();
+  await kept.getByPlaceholder("Card title").fill("Edited card");
+  await kept.getByPlaceholder("Details").fill("Edited details");
+  await kept.getByRole("button", { name: /save/i }).click();
+  await expect(first.getByText("Edited card")).toBeVisible();
 
-  await page.mouse.move(
-    cardBox.x + cardBox.width / 2,
-    cardBox.y + cardBox.height / 2
-  );
-  await page.mouse.down();
-  await page.mouse.move(
-    columnBox.x + columnBox.width / 2,
-    columnBox.y + 120,
-    { steps: 12 }
-  );
-  await page.mouse.up();
-  await expect(targetColumn.getByTestId("card-card-1")).toBeVisible();
+  const deleted = first.locator("article", { hasText: "Throwaway" });
+  await deleted.hover();
+  await deleted.getByRole("button", { name: /delete/i }).click();
+  await expect(first.getByText("Throwaway")).toHaveCount(0);
+
+  await drag(page, first.locator("article", { hasText: "Edited card" }), second);
+  await expect(second.getByText("Edited card")).toBeVisible();
+
+  const title = last.getByLabel("Column title");
+  await title.fill("Shipped");
+  await title.press("Enter");
+  // Saving is asynchronous; wait for the request before reloading
+  await page.waitForResponse((response) => response.url().includes("/api/columns/"));
+
+  await page.reload();
+  await expect(second.getByText("Edited card")).toBeVisible();
+  await expect(second.getByText("Edited details")).toBeVisible();
+  await expect(first.getByText("Edited card")).toHaveCount(0);
+  await expect(page.getByText("Throwaway")).toHaveCount(0);
+  await expect(last.getByLabel("Column title")).toHaveValue("Shipped");
 });
 
 test("moves a card into an empty column", async ({ page }) => {
-  const emptyColumn = page.getByTestId("column-col-discovery");
-  const onlyCard = page.getByTestId("card-card-3");
-  await onlyCard.hover();
-  await onlyCard.getByRole("button", { name: /delete/i }).click();
-  await expect(emptyColumn.locator('[data-testid^="card-"]')).toHaveCount(0);
+  const source = column(page, 3);
+  const emptyColumn = column(page, 4);
+  await addCard(source, "Into empty column");
+  await expect(emptyColumn.locator("article")).toHaveCount(0);
 
-  const card = page.getByTestId("card-card-1");
-  const cardBox = await card.boundingBox();
-  const columnBox = await emptyColumn.boundingBox();
-  if (!cardBox || !columnBox) {
-    throw new Error("Unable to resolve drag coordinates.");
-  }
+  await drag(page, source.locator("article", { hasText: "Into empty column" }), emptyColumn);
+  await expect(emptyColumn.getByText("Into empty column")).toBeVisible();
 
-  await page.mouse.move(cardBox.x + cardBox.width / 2, cardBox.y + cardBox.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(columnBox.x + columnBox.width / 2, columnBox.y + 80, { steps: 12 });
-  await page.mouse.up();
-  await expect(emptyColumn.getByTestId("card-card-1")).toBeVisible();
+  await page.reload();
+  await expect(emptyColumn.getByText("Into empty column")).toBeVisible();
 });

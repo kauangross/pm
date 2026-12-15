@@ -11,5 +11,5 @@ npm run dev
 
 ```bash
 npm run test:unit
-npm run test:e2e   # requires the container: scripts/start.sh
+npm run test:e2e   # builds and runs its own Docker container on port 8001
 ```

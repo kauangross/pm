@@ -12,6 +12,10 @@ Each part ends with tests and success criteria. The agent checks off substeps as
 - Cards can be created, edited (title and details), moved and deleted. Columns are fixed (5) and can only be renamed, by the user only.
 - AI: OpenRouter, model `openai/gpt-oss-120b`, via the `openai` Python SDK. The AI can create, edit, move and delete cards. It cannot rename or otherwise change columns.
 - Chat history is kept only in the frontend and sent with each request. It is not stored in the database.
+- Design: minimal and professional (thin top bar, light gray columns, white bordered cards, Inter font). The color scheme from AGENTS.md is defined as Tailwind theme colors (`accent`, `primary`, `secondary`, `navy`, `muted`).
+- Versions: Python 3.15, Node 26 (Docker build), Next.js 16, React 19, FastAPI.
+- E2E tests: Playwright builds the image and runs its own `pm-e2e` container on port 8001 without a volume, so every run starts from an empty database and never touches real data.
+- uv is not installed on the development machine; backend tests run in a uv container (command in `backend/AGENTS.md`).
 
 ## Testing approach
 
@@ -60,8 +64,10 @@ Success criteria: one command starts the container, the static page and the API 
 - [x] Remove the placeholder page from Part 2
 - [x] Add card editing: an "Edit" button on each card opens an inline form (title, details) with Save and Cancel; Save updates the card
 - [x] Unit tests (Vitest) for card editing, including cancel leaving the card unchanged
-- [x] Point Playwright at the container (`baseURL` http://127.0.0.1:8000, run after `scripts/start.sh`)
+- [x] Point Playwright at the container (superseded in Part 7: e2e now runs its own container on port 8001)
 - [x] Playwright e2e for editing a card; existing e2e tests pass against the container
+- [x] Fix the Vitest globals type reference (`vitest/globals`), which made `tsc` fail on test files
+- [x] Card in edit mode drops the drag attributes: dnd-kit's `aria-disabled` otherwise marked the form as disabled
 
 Tests:
 - `npm run test:unit` passes
@@ -69,13 +75,15 @@ Tests:
 
 Success criteria: http://localhost:8000 shows the Kanban demo from the container, and cards can be edited.
 
+Result: done. 9 unit tests, 4 e2e tests.
+
 ## Part 4: Fake user sign in
 
 - [x] Backend: `POST /api/login` (checks `user` / `password`, sets session cookie, 401 otherwise), `POST /api/logout` (clears it), `GET /api/me` (returns username or 401)
 - [x] Frontend: on load, call `/api/me`; show a login form when not signed in, the board when signed in
 - [x] Login form shows an error on bad credentials
 - [x] Log out button in the board header returns to the login form
-- [x] Coverage setup: scope Vitest coverage to `src/` (excluding test files); add `pytest-cov` to the backend dev dependencies
+- [x] Coverage setup: scope Vitest coverage to `src/` (excluding test files); add `pytest-cov` to the backend dev dependencies; ESLint ignores `coverage/`
 
 Tests:
 - Backend: session flow (login sets cookie, `/api/me` returns the user, logout, `/api/me` returns 401); wrong credentials return 401 without a cookie
@@ -83,6 +91,14 @@ Tests:
 - E2E: wrong password shows an error; sign in, reload stays signed in, log out returns to the login form
 
 Success criteria: the board is only visible after signing in, logout works, and coverage is measured for both frontend and backend.
+
+Result: done. Backend 3 tests (100%), frontend 11 unit tests (87%), 6 e2e tests.
+
+### Redesign (requested after Part 4)
+
+- [x] Minimal, professional design (see Decisions); login and board restyled, no behavior change except that a card without details no longer shows "No details yet."
+- [x] Card actions are icon buttons (edit, delete) shown on hover or keyboard focus
+- [x] Shared input and button classes in `frontend/src/components/styles.tsx`
 
 ## Part 5: Database modeling (user sign-off)
 
@@ -96,6 +112,14 @@ Success criteria: the board is only visible after signing in, logout works, and 
 - [x] User sign-off
 
 Success criteria: the user approves `docs/DATABASE.md`.
+
+Result: approved.
+
+### Fix: dropping a card into an empty column (reported after Part 5)
+
+- [x] Root cause: `closestCorners` compares corner distances, and a tall empty column's bottom corners are far from the dragged card, so small cards in nearby columns always won
+- [x] Fix: collision detection uses `pointerWithin` first (the card under the pointer, else the column), falling back to `closestCorners`
+- [x] E2E regression test: drop a card into an empty column (confirmed failing before the fix)
 
 ## Part 6: Backend
 
@@ -115,26 +139,32 @@ Tests (pytest, temporary database per test):
 - Database file and schema are created when missing; a new user gets the 5 default columns
 - Happy path for each route, checking the returned board
 - Parametrized: every board route returns 401 without the session cookie
-- Parametrized: card routes return 404 for a card that belongs to another user (ownership is the real risk; unknown ids follow the same code path)
+- Parametrized: card routes return 404 for a card that belongs to another user (ownership is the real risk; unknown ids follow the same code path), plus a malformed id
+- Data persists when the app restarts with the same database
 - Move within a column and across columns keeps positions contiguous; delete closes the gap
 
 Success criteria: all backend tests pass, backend coverage is about 80% (or gaps explained), and board changes persist across container restarts.
 
+Result: done. 23 backend tests, 99% coverage (the only uncovered line is a signed-in user without a database row, which only happens if the database is deleted while the server runs). Persistence across a container restart checked through the API.
+
 ## Part 7: Frontend + Backend
 
-- [ ] Small API client module in `frontend/src/lib/api.ts`
-- [ ] Board loads from `GET /api/board` after sign in
-- [ ] Rename, add, edit, move and delete call the API and replace the board with the response
-- [ ] Column rename saves on blur or Enter, not on every keystroke
-- [ ] Remove `initialData` from the frontend
+- [x] Small API client module in `frontend/src/lib/api.ts`
+- [x] Board loads from `GET /api/board` after sign in
+- [x] Rename, add, edit, move and delete call the API and replace the board with the response
+- [x] Column rename saves on blur or Enter, not on every keystroke
+- [x] Remove `initialData` from the frontend
+- [x] E2E runs against its own container (port 8001, no volume) so tests start from an empty database and never touch real data
 
 Tests:
 - Update the existing unit tests to mock fetch: the board renders what the API returns, and each action sends the right request and renders the returned board
 - Unit: column rename sends one request on blur, not one per keystroke
 - E2E: one flow that adds, edits, moves and deletes cards and renames a column, then reloads and checks everything persisted
-- Manual: data survives `scripts/stop.sh` followed by `scripts/start.sh`
+- Manual: data survives `scripts/stop.sh` followed by `scripts/start.sh` (pending the user's check in the browser)
 
 Success criteria: the board is persistent per user, every existing feature still works, and frontend coverage is about 80% (or gaps explained).
+
+Result: done. 12 unit tests, 5 e2e tests, frontend coverage 86%. Not unit tested: drag handlers (covered by e2e), the reload on 401, layout files, and some `moveCard` edge branches. A 401 from a board request reloads the page, since sessions are lost when the server restarts.
 
 ## Part 8: AI connectivity
 

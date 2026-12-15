@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   DndContext,
   DragOverlay,
@@ -16,7 +16,8 @@ import {
 import { KanbanColumn } from "@/components/KanbanColumn";
 import { KanbanCardPreview } from "@/components/KanbanCardPreview";
 import { BrandMark, secondaryButtonClass } from "@/components/styles";
-import { createId, initialData, moveCard, type BoardData } from "@/lib/kanban";
+import * as api from "@/lib/api";
+import { moveCard, type BoardData } from "@/lib/kanban";
 
 // Prefer what is under the pointer: the card if over one, else the column (also
 // when it is empty). closestCorners alone favors small cards in nearby columns
@@ -31,7 +32,7 @@ type KanbanBoardProps = {
 };
 
 export const KanbanBoard = ({ onLogout }: KanbanBoardProps) => {
-  const [board, setBoard] = useState<BoardData>(() => initialData);
+  const [board, setBoard] = useState<BoardData | null>(null);
   const [activeCardId, setActiveCardId] = useState<string | null>(null);
 
   const sensors = useSensors(
@@ -40,7 +41,9 @@ export const KanbanBoard = ({ onLogout }: KanbanBoardProps) => {
     })
   );
 
-  const cardsById = useMemo(() => board.cards, [board.cards]);
+  useEffect(() => {
+    api.getBoard().then(setBoard);
+  }, []);
 
   const handleDragStart = (event: DragStartEvent) => {
     setActiveCardId(event.active.id as string);
@@ -50,68 +53,39 @@ export const KanbanBoard = ({ onLogout }: KanbanBoardProps) => {
     const { active, over } = event;
     setActiveCardId(null);
 
-    if (!over || active.id === over.id) {
+    if (!board || !over || active.id === over.id) {
       return;
     }
 
-    setBoard((prev) => ({
-      ...prev,
-      columns: moveCard(prev.columns, active.id as string, over.id as string),
-    }));
+    const cardId = active.id as string;
+    const columns = moveCard(board.columns, cardId, over.id as string);
+    const target = columns.find((column) => column.cardIds.includes(cardId));
+    if (columns === board.columns || !target) {
+      return;
+    }
+
+    // Show the move right away so the card does not jump back while saving
+    setBoard({ ...board, columns });
+    api.moveCard(cardId, target.id, target.cardIds.indexOf(cardId)).then(setBoard);
   };
 
   const handleRenameColumn = (columnId: string, title: string) => {
-    setBoard((prev) => ({
-      ...prev,
-      columns: prev.columns.map((column) =>
-        column.id === columnId ? { ...column, title } : column
-      ),
-    }));
+    api.renameColumn(columnId, title).then(setBoard);
   };
 
   const handleAddCard = (columnId: string, title: string, details: string) => {
-    const id = createId("card");
-    setBoard((prev) => ({
-      ...prev,
-      cards: {
-        ...prev.cards,
-        [id]: { id, title, details },
-      },
-      columns: prev.columns.map((column) =>
-        column.id === columnId
-          ? { ...column, cardIds: [...column.cardIds, id] }
-          : column
-      ),
-    }));
+    api.createCard(columnId, title, details).then(setBoard);
   };
 
   const handleEditCard = (cardId: string, title: string, details: string) => {
-    setBoard((prev) => ({
-      ...prev,
-      cards: { ...prev.cards, [cardId]: { id: cardId, title, details } },
-    }));
+    api.updateCard(cardId, title, details).then(setBoard);
   };
 
-  const handleDeleteCard = (columnId: string, cardId: string) => {
-    setBoard((prev) => {
-      return {
-        ...prev,
-        cards: Object.fromEntries(
-          Object.entries(prev.cards).filter(([id]) => id !== cardId)
-        ),
-        columns: prev.columns.map((column) =>
-          column.id === columnId
-            ? {
-                ...column,
-                cardIds: column.cardIds.filter((id) => id !== cardId),
-              }
-            : column
-        ),
-      };
-    });
+  const handleDeleteCard = (cardId: string) => {
+    api.deleteCard(cardId).then(setBoard);
   };
 
-  const activeCard = activeCardId ? cardsById[activeCardId] : null;
+  const activeCard = board && activeCardId ? board.cards[activeCardId] : null;
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -126,29 +100,31 @@ export const KanbanBoard = ({ onLogout }: KanbanBoardProps) => {
       </header>
 
       <main className="flex flex-1 flex-col overflow-x-auto p-6">
-        <DndContext
-          sensors={sensors}
-          collisionDetection={collisionDetection}
-          onDragStart={handleDragStart}
-          onDragEnd={handleDragEnd}
-        >
-          <div className="grid flex-1 grid-cols-[repeat(5,minmax(240px,1fr))] gap-4">
-            {board.columns.map((column) => (
-              <KanbanColumn
-                key={column.id}
-                column={column}
-                cards={column.cardIds.map((cardId) => board.cards[cardId])}
-                onRename={handleRenameColumn}
-                onAddCard={handleAddCard}
-                onEditCard={handleEditCard}
-                onDeleteCard={handleDeleteCard}
-              />
-            ))}
-          </div>
-          <DragOverlay>
-            {activeCard ? <KanbanCardPreview card={activeCard} /> : null}
-          </DragOverlay>
-        </DndContext>
+        {board && (
+          <DndContext
+            sensors={sensors}
+            collisionDetection={collisionDetection}
+            onDragStart={handleDragStart}
+            onDragEnd={handleDragEnd}
+          >
+            <div className="grid flex-1 grid-cols-[repeat(5,minmax(240px,1fr))] gap-4">
+              {board.columns.map((column) => (
+                <KanbanColumn
+                  key={column.id}
+                  column={column}
+                  cards={column.cardIds.map((cardId) => board.cards[cardId])}
+                  onRename={handleRenameColumn}
+                  onAddCard={handleAddCard}
+                  onEditCard={handleEditCard}
+                  onDeleteCard={handleDeleteCard}
+                />
+              ))}
+            </div>
+            <DragOverlay>
+              {activeCard ? <KanbanCardPreview card={activeCard} /> : null}
+            </DragOverlay>
+          </DndContext>
+        )}
       </main>
     </div>
   );
