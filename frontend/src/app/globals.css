@@ -1,19 +1,61 @@
 @import "tailwindcss";
 
 @theme {
-  --color-accent: #ecad0a;
-  --color-primary: #209dd7;
-  --color-secondary: #753991;
-  --color-navy: #032147;
-  --color-muted: #888888;
-  --color-surface: #f5f6f8;
-  --color-line: #e3e6eb;
+  --color-ink: #1d1d1f;
+  --color-muted: #6e6e73;
+  --color-primary: #0071e3;
+  --color-primary-hover: #0077ed;
+  --color-surface: #f5f5f7;
+  --color-line: #d2d2d7;
+  --color-danger: #e30000;
+
+  --font-sans: -apple-system, BlinkMacSystemFont, var(--font-inter), "Helvetica Neue", sans-serif;
+
+  --ease-apple: cubic-bezier(0.28, 0.11, 0.32, 1);
+
+  --animate-rise: rise 0.7s var(--ease-apple) both;
+  --animate-pop: rise 0.35s var(--ease-apple) both;
+  --animate-slide-in: slide-in 0.5s var(--ease-apple) both;
+  --animate-orbit: spin 8s linear infinite;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes slide-in {
+    from {
+      opacity: 0;
+      transform: translateX(24px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
 }
 
 body {
   margin: 0;
-  background: white;
-  color: var(--color-navy);
-  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  letter-spacing: -0.01em;
   -webkit-font-smoothing: antialiased;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

@@ -4,19 +4,19 @@ Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4. A single-page Kan
 
 ## Structure
 
-- `src/app/layout.tsx` - root layout, loads the Inter font via `next/font/google`
+- `src/app/layout.tsx` - root layout, loads the Inter font via `next/font/google` (fallback after the system font, so Apple devices get SF Pro)
 - `src/app/page.tsx` - renders `App`
-- `src/app/globals.css` - Tailwind import and `@theme` colors from the project color scheme, used as utilities (`accent`, `primary`, `secondary`, `navy`, `muted`, plus `surface` and `line`)
+- `src/app/globals.css` - Tailwind import and `@theme`: colors from the project color scheme, used as utilities (`ink`, `muted`, `primary`, `primary-hover`, `surface`, `line`, `danger`), the system font stack, and the animations `animate-rise` (fade up, used for page entrances with staggered delays), `animate-pop` (shorter rise for messages and alerts), `animate-slide-in` (chat sidebar) and `animate-orbit` (spinning assistant orb). `prefers-reduced-motion` turns animations and transitions off
 - `src/lib/api.ts` - backend calls using relative `/api` URLs: session (`getMe`, `login`, `logout`) board (`getBoard`, `renameColumn`, `createCard`, `updateCard`, `moveCard`, `deleteCard`) and `chat(message, history)`, which returns `{reply, board}`. Board and chat calls return the full board; a 401 reloads the page to show sign in (sessions are lost when the server restarts)
 - `src/lib/kanban.ts` - types (`Card`, `Column`, `BoardData`) and `moveCard` (pure function for reordering and moving between columns, used to compute the target column and position of a drag)
 - `src/components/App.tsx` - checks the session with `/api/me` on load, then shows `LoginForm` or `KanbanBoard`
 - `src/components/LoginForm.tsx` - username and password form; shows an error on wrong credentials
 - `src/components/KanbanBoard.tsx` - loads the board from the API and replaces it with the board each change returns; header with the chat toggle and Log out; drag and drop (`@dnd-kit`, pointer and keyboard) shows the move right away, then saves it. If a change fails, it shows "Could not save your change." in the header and reloads the board from the server, so an unsaved drag does not stay on screen. Collision detection uses what is under the pointer, else `closestCorners`; a keyboard drag (no pointer) uses `rectIntersection`, since `closestCorners` lets a card's old position beat a tall column. The layout fills the viewport: the board area scrolls, the chat sidebar sits on the right
-- `src/components/ChatSidebar.tsx` - AI chat on the right: message list, input and Send, "Thinking..." while waiting. History lives in React state and is sent with each message; the returned board replaces the board on screen. On failure it shows an error and puts the message back in the input, leaving it out of the history. Hidden (not unmounted) when closed, so the conversation is kept
-- `src/components/KanbanColumn.tsx` - droppable column with a title input (saved on blur or Enter; empty reverts), sortable card list and `NewCardForm`
+- `src/components/ChatSidebar.tsx` - AI chat on the right: message list (bubbles, user in blue), empty state "How can I help?", pill input and a round Send button (arrow icon, `aria-label="Send"`), "Thinking..." while waiting. History lives in React state and is sent with each message; the returned board replaces the board on screen. On failure it shows an error and puts the message back in the input, leaving it out of the history. Hidden (not unmounted) when closed, so the conversation is kept; it slides in again each time it is shown
+- `src/components/KanbanColumn.tsx` - droppable column (its `index` staggers the entrance animation) with a title input (saved on blur or Enter; empty reverts), sortable card list and `NewCardForm`
 - `src/components/KanbanCard.tsx` - sortable card with title, details, and Edit and Delete icon buttons shown on hover or focus. The card is also the drag activator node, so Enter or Space on its buttons presses the button instead of starting a keyboard drag. While editing it shows `CardForm` and drops the drag attributes and listeners (dnd-kit's `aria-disabled` would otherwise mark the form as disabled)
 - `src/components/CardForm.tsx` - title and details form used for adding and editing cards (title required)
-- `src/components/styles.tsx` - shared input and button classes and the `BrandMark`
+- `src/components/styles.tsx` - shared input and pill button classes, the `BrandMark` (SVG of three columns) and the `AssistantOrb` (gradient dot that marks the AI)
 - `src/components/KanbanCardPreview.tsx` - card shown in the drag overlay
 - `src/components/NewCardForm.tsx` - "Add a card" button that opens `CardForm`
 
@@ -39,5 +39,5 @@ Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4. A single-page Kan
 ## Conventions
 
 - Components use `data-testid` (`column-<id>`, `card-<id>`) and accessible labels used by the tests
-- Minimal design: thin top bar, light gray columns, white bordered cards; yellow for highlights, purple for primary actions
+- Minimal, Apple-inspired design: translucent blurred top bar, large "Board" heading, light gray rounded columns, borderless white cards with soft shadows that deepen on hover, pill buttons; blue is the only accent color. Motion is short and eased (`--ease-apple`)
 - Styling uses Tailwind utilities with the theme colors above and the classes in `styles.tsx`; no component library

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { login } from "@/lib/api";
-import { BrandMark, inputClass, primaryButtonClass } from "@/components/styles";
+import { BrandMark, inputClass } from "@/components/styles";
 
 type LoginFormProps = {
   onLogin: (username: string) => void;
@@ -21,22 +21,20 @@ export const LoginForm = ({ onLogin }: LoginFormProps) => {
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-surface px-6">
+    <main className="flex min-h-screen items-center justify-center px-6">
       <div className="w-full max-w-sm">
-        <div className="mb-6 flex items-center justify-center gap-2.5">
-          <BrandMark />
-          <span className="text-sm font-semibold tracking-tight">Kanban Studio</span>
+        <div className="mb-10 flex animate-rise flex-col items-center text-center">
+          <BrandMark className="h-14 w-14" />
+          <p className="mt-5 text-sm font-medium text-muted">Kanban Studio</p>
+          <h1 className="mt-1 text-4xl font-semibold tracking-tight">Sign in</h1>
+          <p className="mt-3 text-base text-muted">Sign in to see your board.</p>
         </div>
         <form
           onSubmit={handleSubmit}
-          className="space-y-4 rounded-lg border border-line bg-white p-6 shadow-sm"
+          className="animate-rise space-y-4 rounded-3xl bg-white p-7 shadow-[0_2px_6px_rgba(0,0,0,0.03),0_16px_48px_rgba(0,0,0,0.06)] [animation-delay:120ms]"
         >
-          <div>
-            <h1 className="text-lg font-semibold">Sign in</h1>
-            <p className="mt-1 text-sm text-muted">Sign in to see your board.</p>
-          </div>
           <label className="block space-y-1.5">
-            <span className="text-xs font-medium">Username</span>
+            <span className="text-xs font-medium text-muted">Username</span>
             <input
               value={username}
               onChange={(event) => setUsername(event.target.value)}
@@ -46,7 +44,7 @@ export const LoginForm = ({ onLogin }: LoginFormProps) => {
             />
           </label>
           <label className="block space-y-1.5">
-            <span className="text-xs font-medium">Password</span>
+            <span className="text-xs font-medium text-muted">Password</span>
             <input
               type="password"
               value={password}
@@ -57,11 +55,14 @@ export const LoginForm = ({ onLogin }: LoginFormProps) => {
             />
           </label>
           {error && (
-            <p role="alert" className="text-sm text-secondary">
+            <p role="alert" className="animate-pop text-sm text-danger">
               {error}
             </p>
           )}
-          <button type="submit" className={`${primaryButtonClass} w-full py-2 text-sm`}>
+          <button
+            type="submit"
+            className="mt-6 w-full rounded-full bg-primary py-3 text-[15px] font-medium text-white transition duration-200 hover:bg-primary-hover active:scale-[0.98]"
+          >
             Sign in
           </button>
         </form>

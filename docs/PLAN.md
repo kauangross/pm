@@ -242,3 +242,14 @@ Result: done. 14 unit tests (88% frontend coverage), 6 e2e tests, 31 backend tes
 - [x] Note for e2e tests: dnd-kit attaches the arrow key listener in a `setTimeout` after the pick up, so an arrow pressed in the same instant can be dropped (2 of 3 runs in a check). The keyboard test retries the arrow until the announcement changes
 
 Result: backend 36 passed (2 live), 99% coverage; frontend 15 unit tests, 88% coverage; 9 e2e tests, passing in 3 separate runs on fresh containers.
+
+### Redesign: minimal, Apple-inspired look
+
+- [x] New color scheme in `AGENTS.md` (ink, muted, one blue accent, `#f5f5f7` surface, danger red), replacing yellow, purple and navy
+- [x] Same structure and the same text, labels and test ids: header, board, five columns, chat sidebar. Added a "Board" heading above the columns and an empty state in the chat
+- [x] Entrance animations (staggered columns, chat slide-in, message pop), disabled under `prefers-reduced-motion`
+- [x] Two e2e failures caused by the redesign, both found by instrumenting the tests before fixing:
+  - `board changes persist after reload` (3 of 3 runs): a hover slide (`translate-y`) on the card's Edit and Delete buttons made Playwright retry the click, and its retries scroll the element into view with other alignments, which scrolled the board sideways (the five columns overflow beside the chat at 1280px) until the dragged card was off screen. Fix: the buttons only fade in, as before
+  - `moves a card with the keyboard` (4 of 5 runs, only when another test had moved a card into the same column): `scale-[1.03]` on the drag overlay. dnd-kit uses the overlay's rect for collisions, and the scale put its left edge about 3.6px left of the column's cards, so for ArrowRight (`rect.left > collisionRect.left`) the card above qualified and was the closest. Fix: no scale on the overlay
+- [x] Kept the original horizontal geometry (320px chat, 24px padding, 16px gaps): dnd-kit's KeyboardSensor scrolls the board instead of moving the card when the target is past the middle of a scrollable board, and a wider chat put column 3 past it at 1280px
+- [x] Lint, type check and 15 unit tests pass; 9 e2e tests pass in 6 runs in a row on fresh containers

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import clsx from "clsx";
 import {
   DndContext,
   DragOverlay,
@@ -19,7 +20,7 @@ import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { ChatSidebar } from "@/components/ChatSidebar";
 import { KanbanColumn } from "@/components/KanbanColumn";
 import { KanbanCardPreview } from "@/components/KanbanCardPreview";
-import { BrandMark, secondaryButtonClass } from "@/components/styles";
+import { AssistantOrb, BrandMark, secondaryButtonClass } from "@/components/styles";
 import * as api from "@/lib/api";
 import { moveCard, type BoardData } from "@/lib/kanban";
 
@@ -112,14 +113,17 @@ export const KanbanBoard = ({ onLogout }: KanbanBoardProps) => {
 
   return (
     <div className="flex h-screen flex-col">
-      <header className="flex h-14 shrink-0 items-center justify-between border-b border-line px-6">
+      <header className="z-10 flex h-12 shrink-0 items-center justify-between border-b border-black/[0.06] bg-white/70 px-6 backdrop-blur-xl backdrop-saturate-150">
         <div className="flex items-center gap-2.5">
-          <BrandMark />
+          <BrandMark className="h-5 w-5" />
           <h1 className="text-sm font-semibold tracking-tight">Kanban Studio</h1>
         </div>
         <div className="flex items-center gap-1">
           {saveFailed && (
-            <p role="alert" className="mr-2 text-xs text-secondary">
+            <p
+              role="alert"
+              className="mr-2 animate-pop rounded-full bg-danger/10 px-3 py-1 text-xs font-medium text-danger"
+            >
               Could not save your change.
             </p>
           )}
@@ -127,8 +131,13 @@ export const KanbanBoard = ({ onLogout }: KanbanBoardProps) => {
             type="button"
             onClick={() => setChatOpen(!chatOpen)}
             aria-expanded={chatOpen}
-            className={secondaryButtonClass}
+            className={clsx(
+              secondaryButtonClass,
+              "flex items-center gap-2",
+              chatOpen && "bg-black/5"
+            )}
           >
+            <AssistantOrb />
             {chatOpen ? "Hide chat" : "AI chat"}
           </button>
           <button type="button" onClick={onLogout} className={secondaryButtonClass}>
@@ -138,7 +147,13 @@ export const KanbanBoard = ({ onLogout }: KanbanBoardProps) => {
       </header>
 
       <div className="flex min-h-0 flex-1">
-        <main className="flex min-w-0 flex-1 flex-col overflow-auto p-6">
+        <main className="flex min-w-0 flex-1 flex-col overflow-auto px-6 pb-8 pt-10">
+          <div className="mb-8 animate-rise">
+            <h2 className="text-4xl font-semibold tracking-tight">Board</h2>
+            <p className="mt-2 text-lg text-muted">
+              Drag cards between columns, or ask the assistant.
+            </p>
+          </div>
           {board && (
             <DndContext
               sensors={sensors}
@@ -147,9 +162,10 @@ export const KanbanBoard = ({ onLogout }: KanbanBoardProps) => {
               onDragEnd={handleDragEnd}
             >
               <div className="grid flex-1 grid-cols-[repeat(5,minmax(200px,1fr))] gap-4">
-                {board.columns.map((column) => (
+                {board.columns.map((column, index) => (
                   <KanbanColumn
                     key={column.id}
+                    index={index}
                     column={column}
                     cards={column.cardIds.map((cardId) => board.cards[cardId])}
                     onRename={handleRenameColumn}

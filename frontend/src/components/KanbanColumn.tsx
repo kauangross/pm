@@ -7,6 +7,8 @@ import { KanbanCard } from "@/components/KanbanCard";
 import { NewCardForm } from "@/components/NewCardForm";
 
 type KanbanColumnProps = {
+  // Position on the board, to stagger the entrance animation
+  index: number;
   column: Column;
   cards: Card[];
   onRename: (columnId: string, title: string) => void;
@@ -16,6 +18,7 @@ type KanbanColumnProps = {
 };
 
 export const KanbanColumn = ({
+  index,
   column,
   cards,
   onRename,
@@ -39,13 +42,14 @@ export const KanbanColumn = ({
   return (
     <section
       ref={setNodeRef}
+      style={{ animationDelay: `${120 + index * 70}ms` }}
       className={clsx(
-        "flex flex-col rounded-lg bg-surface p-2 transition",
-        isOver && "ring-2 ring-accent/60"
+        "flex animate-rise flex-col rounded-3xl p-2 transition-colors duration-300",
+        isOver ? "bg-primary/[0.06] ring-1 ring-primary/25" : "bg-black/[0.025]"
       )}
       data-testid={`column-${column.id}`}
     >
-      <div className="flex items-center gap-2 px-1 pb-2 pt-1">
+      <div className="flex items-center gap-2 px-1 pb-3 pt-1.5">
         <input
           value={title}
           onChange={(event) => setTitle(event.target.value)}
@@ -55,12 +59,14 @@ export const KanbanColumn = ({
               event.currentTarget.blur();
             }
           }}
-          className="min-w-0 flex-1 rounded-md bg-transparent px-1.5 py-1 text-sm font-semibold text-navy outline-none transition hover:bg-white focus:bg-white focus:ring-2 focus:ring-primary/15"
+          className="min-w-0 flex-1 rounded-lg bg-transparent px-2 py-1 text-[15px] font-semibold tracking-tight text-ink outline-none transition hover:bg-black/[0.04] focus:bg-white focus:ring-4 focus:ring-primary/15"
           aria-label="Column title"
         />
-        <span className="px-1.5 text-xs font-medium text-muted">{cards.length}</span>
+        <span className="min-w-6 rounded-full bg-black/[0.05] px-2 py-0.5 text-center text-xs font-medium text-muted">
+          {cards.length}
+        </span>
       </div>
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-2.5">
         <SortableContext items={column.cardIds} strategy={verticalListSortingStrategy}>
           {cards.map((card) => (
             <KanbanCard
@@ -72,7 +78,7 @@ export const KanbanColumn = ({
           ))}
         </SortableContext>
         {cards.length === 0 && (
-          <div className="flex items-center justify-center rounded-md border border-dashed border-line py-8 text-xs text-muted">
+          <div className="flex items-center justify-center rounded-2xl border border-dashed border-black/10 py-10 text-xs text-muted">
             Drop a card here
           </div>
         )}

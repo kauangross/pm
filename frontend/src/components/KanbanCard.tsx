@@ -12,7 +12,7 @@ type KanbanCardProps = {
 };
 
 const iconButtonClass =
-  "rounded p-1 text-muted transition hover:bg-surface hover:text-navy";
+  "rounded-full p-1.5 text-muted transition hover:bg-black/5 hover:text-ink";
 
 const Icon = ({ path }: { path: string }) => (
   <svg
@@ -64,8 +64,9 @@ export const KanbanCard = ({ card, onEdit, onDelete }: KanbanCardProps) => {
       ref={setRef}
       style={style}
       className={clsx(
-        "group relative rounded-md border border-line bg-white p-3 shadow-xs transition-colors hover:border-navy/20",
-        isDragging && "opacity-40"
+        "group relative cursor-grab rounded-2xl bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_14px_rgba(0,0,0,0.04)] transition-shadow duration-300 hover:shadow-[0_2px_4px_rgba(0,0,0,0.04),0_12px_32px_rgba(0,0,0,0.08)]",
+        isEditing && "cursor-auto",
+        isDragging && "opacity-30"
       )}
       {...(!isEditing && { ...attributes, ...listeners })}
       data-testid={`card-${card.id}`}
@@ -83,11 +84,11 @@ export const KanbanCard = ({ card, onEdit, onDelete }: KanbanCardProps) => {
         />
       ) : (
         <>
-          <h4 className="pr-12 text-sm font-medium text-navy">{card.title}</h4>
+          <h4 className="pr-14 text-sm font-semibold tracking-tight text-ink">{card.title}</h4>
           {card.details && (
-            <p className="mt-1 text-xs leading-5 text-navy/60">{card.details}</p>
+            <p className="mt-1.5 text-[13px] leading-5 text-muted">{card.details}</p>
           )}
-          <div className="absolute right-2 top-2 flex rounded-md bg-white opacity-0 transition group-hover:opacity-100 focus-within:opacity-100">
+          <div className="absolute right-2 top-2 flex rounded-full bg-white opacity-0 transition duration-200 group-hover:opacity-100 focus-within:opacity-100">
             <button
               type="button"
               onClick={() => setIsEditing(true)}
@@ -99,7 +100,7 @@ export const KanbanCard = ({ card, onEdit, onDelete }: KanbanCardProps) => {
             <button
               type="button"
               onClick={() => onDelete(card.id)}
-              className={iconButtonClass}
+              className={`${iconButtonClass} hover:text-danger`}
               aria-label={`Delete ${card.title}`}
             >
               <Icon path={trashPath} />

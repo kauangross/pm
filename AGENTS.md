@@ -36,11 +36,14 @@ Each area has its own AGENTS.md describing the code: `frontend/`, `backend/` and
 
 ## Color Scheme
 
-- Accent Yellow: `#ecad0a` - accent lines, highlights
-- Blue Primary: `#209dd7` - links, key sections
-- Purple Secondary: `#753991` - submit buttons, important actions
-- Dark Navy: `#032147` - main headings
-- Gray Text: `#888888` - supporting text, labels
+Minimal, Apple-inspired: neutral grays with a single blue accent.
+
+- Ink: `#1d1d1f` - text and headings
+- Muted: `#6e6e73` - supporting text, labels
+- Blue Primary: `#0071e3` (hover `#0077ed`) - buttons, links, focus rings, user chat bubbles
+- Surface: `#f5f5f7` - page background
+- Line: `#d2d2d7` - hairlines
+- Danger: `#e30000` - errors, delete hover
 
 ## Coding standards
 

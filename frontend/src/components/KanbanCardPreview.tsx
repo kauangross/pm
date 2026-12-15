@@ -5,10 +5,10 @@ type KanbanCardPreviewProps = {
 };
 
 export const KanbanCardPreview = ({ card }: KanbanCardPreviewProps) => (
-  <article className="w-60 rounded-md border border-line bg-white p-3 shadow-lg">
-    <h4 className="text-sm font-medium text-navy">{card.title}</h4>
+  <article className="w-60 cursor-grabbing rounded-2xl bg-white p-4 shadow-[0_24px_60px_rgba(0,0,0,0.16)]">
+    <h4 className="text-sm font-semibold tracking-tight text-ink">{card.title}</h4>
     {card.details && (
-      <p className="mt-1 text-xs leading-5 text-navy/60">{card.details}</p>
+      <p className="mt-1.5 text-[13px] leading-5 text-muted">{card.details}</p>
     )}
   </article>
 );
