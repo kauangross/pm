@@ -61,3 +61,23 @@ export const toISODate = (date: Date) =>
 
 export const dueStatus = (dueDate: string, today: string): DueStatus =>
   dueDate < today ? "overdue" : dueDate === today ? "today" : "upcoming";
+
+export type FocusCard = Card & {
+  boardId: string;
+  boardTitle: string;
+  columnTitle: string;
+  doneColumnId: string;
+};
+
+export const focusGroups = (cards: FocusCard[], today: string) => {
+  const groups = {
+    overdue: { title: "Overdue", cards: [] as FocusCard[] },
+    today: { title: "Today", cards: [] as FocusCard[] },
+    upcoming: { title: "Upcoming", cards: [] as FocusCard[] },
+    undated: { title: "High priority, no date", cards: [] as FocusCard[] },
+  };
+  for (const card of cards) {
+    groups[card.dueDate ? dueStatus(card.dueDate, today) : "undated"].cards.push(card);
+  }
+  return Object.values(groups).filter((group) => group.cards.length > 0);
+};

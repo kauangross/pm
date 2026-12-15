@@ -1,4 +1,4 @@
-import { dueStatus, moveCard, toISODate, type Column } from "@/lib/kanban";
+import { dueStatus, focusGroups, moveCard, toISODate, type Column, type FocusCard } from "@/lib/kanban";
 
 describe("moveCard", () => {
   const baseColumns: Column[] = [
@@ -46,5 +46,35 @@ describe("due dates", () => {
     ["2028-01-01", "upcoming"],
   ])("%s is %s on 2027-01-05", (dueDate, status) => {
     expect(dueStatus(dueDate, "2027-01-05")).toBe(status);
+  });
+});
+
+describe("focusGroups", () => {
+  const focusCard = (id: string, dueDate: string | null): FocusCard => ({
+    id,
+    title: id,
+    details: "",
+    priority: "high",
+    dueDate,
+    boardId: "board-1",
+    boardTitle: "Board",
+    columnTitle: "Backlog",
+    doneColumnId: "col-5",
+  });
+
+  it("groups cards by urgency, keeping their order and skipping empty groups", () => {
+    const cards = [
+      focusCard("card-1", "2027-01-01"),
+      focusCard("card-2", "2027-01-04"),
+      focusCard("card-3", "2027-01-09"),
+      focusCard("card-4", null),
+      focusCard("card-5", "2027-01-02"),
+    ];
+    const groups = focusGroups(cards, "2027-01-05");
+    expect(groups.map((group) => [group.title, group.cards.map((card) => card.id)])).toEqual([
+      ["Overdue", ["card-1", "card-2", "card-5"]],
+      ["Upcoming", ["card-3"]],
+      ["High priority, no date", ["card-4"]],
+    ]);
   });
 });

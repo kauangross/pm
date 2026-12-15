@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Workspace } from "@/components/Workspace";
 import type { BoardData } from "@/lib/kanban";
@@ -90,7 +90,7 @@ describe("Workspace", () => {
     await userEvent.click(within(nav()).getByRole("button", { name: "Delete Side project" }));
     expect(confirm).toHaveBeenCalledTimes(2);
     expect(sentRequests(fetchMock).at(-1)).toEqual(["DELETE", "/api/boards/board-2", undefined]);
-    expect(await within(nav()).findAllByRole("button")).toHaveLength(2);
+    await waitFor(() => expect(within(nav()).queryByRole("button", { name: "Side project" })).not.toBeInTheDocument());
     expect(within(nav()).queryByRole("button", { name: /^delete/i })).not.toBeInTheDocument();
   });
 
@@ -104,6 +104,58 @@ describe("Workspace", () => {
     await userEvent.click(within(nav()).getByRole("button", { name: "Delete Roadmap" }));
 
     expect(await screen.findByTestId("column-col-9")).toBeInTheDocument();
+  });
+
+  it("opens Focus and goes back to a board from it", async () => {
+    const fetchMock = await renderWorkspace(testBoard, sideBoard);
+    fetchMock
+      .mockResolvedValueOnce(
+        Response.json([{ ...sideBoard, ...testBoard.cards["card-1"], priority: "high", boardId: "board-2", boardTitle: "Side project", columnTitle: "Ideas", doneColumnId: "col-9" }])
+      )
+      .mockResolvedValueOnce(Response.json(sideBoard));
+
+    await userEvent.click(within(nav()).getByRole("button", { name: "Focus" }));
+    expect(within(nav()).getByRole("button", { name: "Focus" })).toHaveAttribute("aria-current", "page");
+    expect(within(nav()).getByRole("button", { name: "Roadmap" })).not.toHaveAttribute("aria-current");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Side project · Ideas" }));
+    expect(await screen.findByTestId("column-col-9")).toBeInTheDocument();
+    expect(within(nav()).getByRole("button", { name: "Side project" })).toHaveAttribute("aria-current", "page");
+  });
+
+  it("plans a board from a goal with AI and opens it", async () => {
+    const fetchMock = await renderWorkspace(testBoard);
+    let answer: (response: Response) => void = () => {};
+    fetchMock
+      .mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+      .mockResolvedValueOnce(Response.json(sideBoard));
+
+    await userEvent.click(within(nav()).getByRole("button", { name: /plan with ai/i }));
+    await userEvent.type(within(nav()).getByLabelText("Goal"), "Ship a side project in a month");
+    await userEvent.click(within(nav()).getByRole("button", { name: "Plan board" }));
+
+    expect(within(nav()).getByRole("button", { name: "Planning..." })).toBeDisabled();
+    expect(within(nav()).getByLabelText("Goal")).toBeDisabled();
+    answer(Response.json([summaryOf(testBoard), summaryOf(sideBoard)]));
+
+    expect(await screen.findByTestId("column-col-9")).toBeInTheDocument();
+    expect(sentRequests(fetchMock).at(-2)).toEqual(["POST", "/api/boards/plan", { goal: "Ship a side project in a month" }]);
+    expect(within(nav()).queryByLabelText("Goal")).not.toBeInTheDocument();
+  });
+
+  it("keeps the goal and shows an error when planning fails", async () => {
+    const fetchMock = await renderWorkspace(testBoard);
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 502 }));
+
+    await userEvent.click(within(nav()).getByRole("button", { name: /plan with ai/i }));
+    await userEvent.type(within(nav()).getByLabelText("Goal"), "Learn Spanish");
+    await userEvent.click(within(nav()).getByRole("button", { name: "Plan board" }));
+
+    expect(await within(nav()).findByRole("alert")).toHaveTextContent("Could not plan the board. Try again.");
+    expect(within(nav()).getByLabelText("Goal")).toHaveValue("Learn Spanish");
+
+    await userEvent.click(within(nav()).getByRole("button", { name: "Cancel" }));
+    expect(within(nav()).queryByLabelText("Goal")).not.toBeInTheDocument();
   });
 
   it("shows an error when the boards cannot be updated", async () => {

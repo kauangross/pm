@@ -2,8 +2,17 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import clsx from "clsx";
+import { FocusView } from "@/components/FocusView";
 import { KanbanBoard } from "@/components/KanbanBoard";
-import { BrandMark, Icon, icons, inputClass, secondaryButtonClass } from "@/components/styles";
+import {
+  AssistantOrb,
+  BrandMark,
+  Icon,
+  icons,
+  inputClass,
+  primaryButtonClass,
+  secondaryButtonClass,
+} from "@/components/styles";
 import * as api from "@/lib/api";
 import type { BoardSummary } from "@/lib/kanban";
 
@@ -18,6 +27,14 @@ export const Workspace = ({ username, onLogout }: WorkspaceProps) => {
   const [creating, setCreating] = useState(false);
   const [newTitle, setNewTitle] = useState("");
   const [failed, setFailed] = useState(false);
+  const [focusOpen, setFocusOpen] = useState(false);
+  const [planning, setPlanning] = useState<"closed" | "open" | "waiting" | "failed">("closed");
+  const [goal, setGoal] = useState("");
+
+  const openBoard = (id: string) => {
+    setBoardId(id);
+    setFocusOpen(false);
+  };
 
   useEffect(() => {
     api.listBoards().then((list) => {
@@ -46,7 +63,7 @@ export const Workspace = ({ username, onLogout }: WorkspaceProps) => {
     }
     const list = await update(api.createBoard(title));
     if (list) {
-      setBoardId(list[list.length - 1].id);
+      openBoard(list[list.length - 1].id);
       setNewTitle("");
       setCreating(false);
     }
@@ -61,6 +78,31 @@ export const Workspace = ({ username, onLogout }: WorkspaceProps) => {
       setBoardId(list[0].id);
     }
   };
+
+  const handlePlan = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!goal.trim()) {
+      return;
+    }
+    setPlanning("waiting");
+    try {
+      const list = await api.planBoard(goal.trim());
+      setBoards(list);
+      openBoard(list[list.length - 1].id);
+      setGoal("");
+      setPlanning("closed");
+    } catch {
+      setPlanning("failed");
+    }
+  };
+
+  const navItemClass = (active: boolean) =>
+    clsx(
+      "min-w-0 flex-1 truncate rounded-xl px-3 py-2 text-left text-sm transition",
+      active
+        ? "bg-white font-medium text-ink shadow-[0_1px_3px_rgba(0,0,0,0.06)]"
+        : "text-muted hover:bg-black/[0.04] hover:text-ink"
+    );
 
   return (
     <div className="flex h-screen flex-col">
@@ -82,21 +124,25 @@ export const Workspace = ({ username, onLogout }: WorkspaceProps) => {
           aria-label="Boards"
           className="flex w-52 shrink-0 animate-rise flex-col gap-0.5 overflow-y-auto border-r border-black/[0.06] bg-white/40 p-3"
         >
-          <p className="px-2 pb-2 pt-1 text-[11px] font-semibold uppercase tracking-wider text-muted">
+          <button
+            type="button"
+            onClick={() => setFocusOpen(true)}
+            aria-current={focusOpen ? "page" : undefined}
+            className={clsx(navItemClass(focusOpen), "flex flex-none items-center gap-2")}
+          >
+            <Icon path={icons.focus} />
+            Focus
+          </button>
+          <p className="px-2 pb-2 pt-5 text-[11px] font-semibold uppercase tracking-wider text-muted">
             Boards
           </p>
           {boards.map((board) => (
             <div key={board.id} className="group flex items-center gap-1">
               <button
                 type="button"
-                onClick={() => setBoardId(board.id)}
-                aria-current={board.id === boardId ? "page" : undefined}
-                className={clsx(
-                  "min-w-0 flex-1 truncate rounded-xl px-3 py-2 text-left text-sm transition",
-                  board.id === boardId
-                    ? "bg-white font-medium text-ink shadow-[0_1px_3px_rgba(0,0,0,0.06)]"
-                    : "text-muted hover:bg-black/[0.04] hover:text-ink"
-                )}
+                onClick={() => openBoard(board.id)}
+                aria-current={!focusOpen && board.id === boardId ? "page" : undefined}
+                className={navItemClass(!focusOpen && board.id === boardId)}
               >
                 {board.title}
               </button>
@@ -136,13 +182,53 @@ export const Workspace = ({ username, onLogout }: WorkspaceProps) => {
               New board
             </button>
           )}
+          {planning === "closed" ? (
+            <button
+              type="button"
+              onClick={() => setPlanning("open")}
+              className="flex items-center gap-2 rounded-xl px-3 py-2 text-left text-sm text-muted transition hover:bg-black/[0.04] hover:text-primary"
+            >
+              <AssistantOrb />
+              Plan with AI
+            </button>
+          ) : (
+            <form onSubmit={handlePlan} className="mt-1 animate-pop space-y-2">
+              <textarea
+                value={goal}
+                onChange={(event) => setGoal(event.target.value)}
+                placeholder="Describe a goal, like: launch my podcast in 6 weeks"
+                aria-label="Goal"
+                maxLength={api.MAX_GOAL_LENGTH}
+                rows={4}
+                disabled={planning === "waiting"}
+                className={`${inputClass} resize-none`}
+                autoFocus
+              />
+              {planning === "failed" && (
+                <p role="alert" className="px-1 text-xs text-danger">
+                  Could not plan the board. Try again.
+                </p>
+              )}
+              <div className="flex items-center gap-1">
+                <button type="submit" disabled={planning === "waiting"} className={primaryButtonClass}>
+                  {planning === "waiting" ? "Planning..." : "Plan board"}
+                </button>
+                {planning !== "waiting" && (
+                  <button type="button" onClick={() => setPlanning("closed")} className={secondaryButtonClass}>
+                    Cancel
+                  </button>
+                )}
+              </div>
+            </form>
+          )}
           {failed && (
             <p role="alert" className="px-2 pt-2 text-xs text-danger">
               Could not update your boards.
             </p>
           )}
         </nav>
-        {boardId && (
+        {focusOpen && <FocusView onOpenBoard={openBoard} />}
+        {!focusOpen && boardId && (
           <KanbanBoard
             key={boardId}
             boardId={boardId}

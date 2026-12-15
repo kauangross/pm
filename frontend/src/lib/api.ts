@@ -1,4 +1,4 @@
-import type { BoardData, BoardSummary, CardFields } from "@/lib/kanban";
+import type { BoardData, BoardSummary, CardFields, FocusCard } from "@/lib/kanban";
 
 const send = (path: string, method = "GET", body?: unknown) =>
   fetch(path, {
@@ -10,6 +10,7 @@ const send = (path: string, method = "GET", body?: unknown) =>
 export type ChatMessage = { role: "user" | "assistant"; content: string };
 
 export const MAX_MESSAGE_LENGTH = 4000;
+export const MAX_GOAL_LENGTH = 1000;
 const MAX_HISTORY = 20;
 
 const request = async <T = BoardData>(path: string, method = "GET", body?: unknown): Promise<T> => {
@@ -55,6 +56,11 @@ export const renameBoard = (boardId: string, title: string) =>
 
 export const deleteBoard = (boardId: string) =>
   request<BoardSummary[]>(`/api/boards/${boardId}`, "DELETE");
+
+export const planBoard = (goal: string) =>
+  request<BoardSummary[]>("/api/boards/plan", "POST", { goal });
+
+export const getFocus = () => request<FocusCard[]>("/api/focus");
 
 export const getBoard = (boardId: string) => request(`/api/boards/${boardId}`);
 
