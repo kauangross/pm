@@ -231,3 +231,14 @@ Result: done. 14 unit tests (88% frontend coverage), 6 e2e tests, 31 backend tes
 - [x] Fix: insert with `ON CONFLICT (username) DO NOTHING` and only seed the board when a row was inserted; the SQLite write lock makes the second insert wait for the first transaction. The reproduction then passes with one user and one board
 - [x] One unexplained failure: in the first e2e run of Part 10, a drag in `board changes persist after reload` did not land. It did not happen again in 15 full runs on fresh containers, so it is recorded here rather than fixed
 
+
+### Fix: code review findings, High and Medium (see docs/code_review.md)
+
+- [x] Card positions could repeat under concurrent writes. Root cause: Python's default transaction control only opens a transaction before the first write, so the reads that decide positions ran outside it. Reproduced on Python 3.15 with two connections: `[('B', 0), ('A', 0)]`. Fix: `connect()` starts every unit of work with `BEGIN IMMEDIATE`. Regression test: a unit of work blocks other writers from its first read (failed before the fix)
+- [x] Failed board requests were silent and an unsaved drag stayed on screen. Fix: every change goes through one `save` helper that shows "Could not save your change." and reloads the board from the server. Unit test (failed delete) and e2e test (failed move goes back)
+- [x] The start scripts published port 8000 on every interface, so anyone on the network could sign in with the hardcoded credentials. Fix: `-p 127.0.0.1:8000:8000` in both scripts and in the Playwright container
+- [x] The AI path accepted empty card titles, and `PATCH /api/columns/{id}` accepted an empty title. Fix: `Field(min_length=1)` on the AI operation models and `ColumnUpdate`; the live structured output test still passes with the new schema. Tests: empty column title returns 422, a model reply with an empty title returns 502
+- [x] Cards could not be moved with the keyboard. Fix: `KeyboardSensor` with `sortableKeyboardCoordinates`. Two problems found while testing, both confirmed before fixing: (1) with no activator node, Enter on a card's Edit button started a drag instead of opening the form (dnd-kit only skips keys from other elements when an activator node is set), so the card is now its own activator node; (2) the first ArrowRight stayed on the card's old position, because a keyboard drag has no pointer and `closestCorners` lets the card's old rect beat the tall target column (the same cause as the empty-column fix), so a keyboard drag now uses `rectIntersection`. E2E tests for both
+- [x] Note for e2e tests: dnd-kit attaches the arrow key listener in a `setTimeout` after the pick up, so an arrow pressed in the same instant can be dropped (2 of 3 runs in a check). The keyboard test retries the arrow until the announcement changes
+
+Result: backend 36 passed (2 live), 99% coverage; frontend 15 unit tests, 88% coverage; 9 e2e tests, passing in 3 separate runs on fresh containers.

@@ -75,6 +75,54 @@ test("board changes persist after reload", async ({ page }) => {
   await expect(last.getByLabel("Column title")).toHaveValue("Shipped");
 });
 
+test("moves a card with the keyboard", async ({ page }) => {
+  const source = column(page, 2);
+  const target = column(page, 3);
+  await addCard(source, "Keyboard card");
+
+  const card = source.locator("article", { hasText: "Keyboard card" });
+  const cardId = (await card.getAttribute("data-testid"))!.replace(/^card-/, "");
+  const announcement = page.getByRole("status");
+  await card.focus();
+  await page.keyboard.press("Space");
+  await expect(announcement).toContainText(`over droppable area ${cardId}.`);
+  // dnd-kit starts listening for arrow keys in a setTimeout after the pick up, so
+  // an arrow sent in the same instant can be dropped: retry until the card moves
+  await expect(async () => {
+    await page.keyboard.press("ArrowRight");
+    await expect(announcement).not.toContainText(`over droppable area ${cardId}.`, { timeout: 1000 });
+  }).toPass();
+  await page.keyboard.press("Space");
+  await expect(target.getByText("Keyboard card")).toBeVisible();
+
+  await page.reload();
+  await expect(target.getByText("Keyboard card")).toBeVisible();
+});
+
+test("Enter on a card's edit button opens the form instead of dragging", async ({ page }) => {
+  const target = column(page, 2);
+  await addCard(target, "Form by keyboard");
+
+  // Pin the card by its test id: while editing, the title is an input value, not text
+  const cardId = await target.locator("article", { hasText: "Form by keyboard" }).getAttribute("data-testid");
+  const card = page.getByTestId(cardId!);
+  await card.getByRole("button", { name: /^edit/i }).focus();
+  await page.keyboard.press("Enter");
+  await expect(card.getByPlaceholder("Card title")).toHaveValue("Form by keyboard");
+});
+
+test("a move that fails to save goes back and shows an error", async ({ page }) => {
+  const source = column(page, 5);
+  const target = column(page, 2);
+  await addCard(source, "Move fails");
+  await page.route("**/api/cards/*/move", (route) => route.fulfill({ status: 500 }));
+
+  await drag(page, source.locator("article", { hasText: "Move fails" }), target);
+  await expect(page.getByText("Could not save your change.")).toBeVisible();
+  await expect(source.getByText("Move fails")).toBeVisible();
+  await expect(target.getByText("Move fails")).toHaveCount(0);
+});
+
 test("moves a card into an empty column", async ({ page }) => {
   const source = column(page, 3);
   const emptyColumn = column(page, 4);

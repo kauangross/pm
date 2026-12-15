@@ -4,15 +4,18 @@ import { useEffect, useState } from "react";
 import {
   DndContext,
   DragOverlay,
+  KeyboardSensor,
   PointerSensor,
   useSensor,
   useSensors,
   closestCorners,
   pointerWithin,
+  rectIntersection,
   type CollisionDetection,
   type DragEndEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
+import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { ChatSidebar } from "@/components/ChatSidebar";
 import { KanbanColumn } from "@/components/KanbanColumn";
 import { KanbanCardPreview } from "@/components/KanbanCardPreview";
@@ -22,8 +25,12 @@ import { moveCard, type BoardData } from "@/lib/kanban";
 
 // Prefer what is under the pointer: the card if over one, else the column (also
 // when it is empty). closestCorners alone favors small cards in nearby columns
-// over a tall empty column, so drops there failed.
+// over a tall column, so drops there failed. A keyboard drag has no pointer, so
+// it uses what the moved card overlaps, for the same reason.
 const collisionDetection: CollisionDetection = (args) => {
+  if (!args.pointerCoordinates) {
+    return rectIntersection(args);
+  }
   const underPointer = pointerWithin(args);
   return underPointer.length > 0 ? underPointer : closestCorners(args);
 };
@@ -36,16 +43,30 @@ export const KanbanBoard = ({ onLogout }: KanbanBoardProps) => {
   const [board, setBoard] = useState<BoardData | null>(null);
   const [activeCardId, setActiveCardId] = useState<string | null>(null);
   const [chatOpen, setChatOpen] = useState(true);
+  const [saveFailed, setSaveFailed] = useState(false);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
       activationConstraint: { distance: 6 },
-    })
+    }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
 
   useEffect(() => {
     api.getBoard().then(setBoard);
   }, []);
+
+  // Show the board the server returns; if the change fails, show what the server
+  // has, so a drag that was not saved does not stay on screen
+  const save = async (change: Promise<BoardData>) => {
+    setSaveFailed(false);
+    try {
+      setBoard(await change);
+    } catch {
+      setSaveFailed(true);
+      api.getBoard().then(setBoard, () => {});
+    }
+  };
 
   const handleDragStart = (event: DragStartEvent) => {
     setActiveCardId(event.active.id as string);
@@ -68,23 +89,23 @@ export const KanbanBoard = ({ onLogout }: KanbanBoardProps) => {
 
     // Show the move right away so the card does not jump back while saving
     setBoard({ ...board, columns });
-    api.moveCard(cardId, target.id, target.cardIds.indexOf(cardId)).then(setBoard);
+    save(api.moveCard(cardId, target.id, target.cardIds.indexOf(cardId)));
   };
 
   const handleRenameColumn = (columnId: string, title: string) => {
-    api.renameColumn(columnId, title).then(setBoard);
+    save(api.renameColumn(columnId, title));
   };
 
   const handleAddCard = (columnId: string, title: string, details: string) => {
-    api.createCard(columnId, title, details).then(setBoard);
+    save(api.createCard(columnId, title, details));
   };
 
   const handleEditCard = (cardId: string, title: string, details: string) => {
-    api.updateCard(cardId, title, details).then(setBoard);
+    save(api.updateCard(cardId, title, details));
   };
 
   const handleDeleteCard = (cardId: string) => {
-    api.deleteCard(cardId).then(setBoard);
+    save(api.deleteCard(cardId));
   };
 
   const activeCard = board && activeCardId ? board.cards[activeCardId] : null;
@@ -97,6 +118,11 @@ export const KanbanBoard = ({ onLogout }: KanbanBoardProps) => {
           <h1 className="text-sm font-semibold tracking-tight">Kanban Studio</h1>
         </div>
         <div className="flex items-center gap-1">
+          {saveFailed && (
+            <p role="alert" className="mr-2 text-xs text-secondary">
+              Could not save your change.
+            </p>
+          )}
           <button
             type="button"
             onClick={() => setChatOpen(!chatOpen)}

@@ -12,7 +12,7 @@ User = Annotated[str, Depends(current_user)]
 
 
 class ColumnUpdate(BaseModel):
-    title: str
+    title: str = Field(min_length=1)
 
 
 class CardCreate(BaseModel):

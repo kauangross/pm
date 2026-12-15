@@ -102,14 +102,25 @@ def test_bad_id_applies_nothing(signed_in, model, other_user, bad_card):
     assert signed_in.get("/api/board").json() == before
 
 
-def invalid_reply_error():
+def invalid_reply_error(reply: str):
+    """The error the SDK raises when the model's reply does not match ChatResult."""
     try:
-        ai.ChatResult.model_validate_json('{"reply": "Hi"}')
+        ai.ChatResult.model_validate_json(reply)
     except ValueError as error:
         return error
 
 
-@pytest.mark.parametrize("error", [OpenAIError("down"), invalid_reply_error()])
+EMPTY_TITLE = {"type": "create_card", "column_id": "col-1", "title": "", "details": ""}
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        OpenAIError("down"),
+        invalid_reply_error('{"reply": "Hi"}'),
+        invalid_reply_error(json.dumps({"reply": "Hi", "operations": [EMPTY_TITLE]})),
+    ],
+)
 def test_model_failure_returns_502(signed_in, model, error):
     model.error = error
     response = signed_in.post("/api/chat", json={"message": "Hi"})

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import clsx from "clsx";
@@ -34,8 +34,25 @@ const trashPath = "M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6";
 
 export const KanbanCard = ({ card, onEdit, onDelete }: KanbanCardProps) => {
   const [isEditing, setIsEditing] = useState(false);
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
-    useSortable({ id: card.id });
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    setActivatorNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: card.id });
+
+  // The card itself is the drag handle: without it, Enter or Space on the Edit and
+  // Delete buttons would start a keyboard drag instead of pressing the button
+  const setRef = useCallback(
+    (node: HTMLElement | null) => {
+      setNodeRef(node);
+      setActivatorNodeRef(node);
+    },
+    [setNodeRef, setActivatorNodeRef]
+  );
 
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -44,7 +61,7 @@ export const KanbanCard = ({ card, onEdit, onDelete }: KanbanCardProps) => {
 
   return (
     <article
-      ref={setNodeRef}
+      ref={setRef}
       style={style}
       className={clsx(
         "group relative rounded-md border border-line bg-white p-3 shadow-xs transition-colors hover:border-navy/20",

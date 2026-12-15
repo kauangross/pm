@@ -4,7 +4,7 @@ from functools import cache
 from typing import Literal
 
 from openai import OpenAI
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 MODEL = "openai/gpt-oss-120b"
 # Route only to OpenRouter providers that support every parameter sent (structured output)
@@ -27,14 +27,15 @@ Current board (JSON):
 class CreateCard(BaseModel):
     type: Literal["create_card"]
     column_id: str
-    title: str
+    # Same rule as the board routes: a reply with an empty title fails to parse (502)
+    title: str = Field(min_length=1)
     details: str
 
 
 class UpdateCard(BaseModel):
     type: Literal["update_card"]
     card_id: str
-    title: str
+    title: str = Field(min_length=1)
     details: str
 
 

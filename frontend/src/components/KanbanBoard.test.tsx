@@ -128,4 +128,18 @@ describe("KanbanBoard", () => {
     await screen.findByText("Gather signals");
     expect(screen.queryByText("Align roadmap")).not.toBeInTheDocument();
   });
+
+  it("shows an error and reloads the board when a change fails", async () => {
+    const fetchMock = mockBoardResponses(testBoard);
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 500 }));
+    fetchMock.mockResolvedValueOnce(Response.json(testBoard));
+    render(<KanbanBoard onLogout={() => {}} />);
+    await screen.findByText("Align roadmap");
+
+    await userEvent.click(within(card("card-1")).getByRole("button", { name: /delete/i }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(/could not save/i);
+    expect(sentRequests(fetchMock).at(-1)).toEqual(["GET", "/api/board", undefined]);
+    expect(within(column("col-1")).getByText("Align roadmap")).toBeInTheDocument();
+  });
 });

@@ -51,6 +51,8 @@ users 1──1 boards 1──n columns 1──n cards
 - Move to `(column_id, position)`: close the gap in the source column (`position - 1` for cards after it), open a gap in the target column (`position + 1` for cards at or after the target position), then update the card. The target position is clamped to the column length.
 - Delete: close the gap like a move.
 
+Every unit of work starts with `BEGIN IMMEDIATE` (see `connect()` in `backend/app/db.py`), so it holds the write lock from its first read. Positions are read before they are written; without the lock, two overlapping requests could read the same count and put two cards at one position. Other requests wait for the lock (up to SQLite's default 5 second timeout).
+
 There is no unique constraint on `(column_id, position)`, since rewriting positions would violate it in the middle of an update.
 
 ## Ownership

@@ -48,13 +48,22 @@ def init_db() -> None:
 
 @contextmanager
 def connect() -> Iterator[sqlite3.Connection]:
-    """One connection per unit of work: commits on success, rolls back on error."""
-    conn = sqlite3.connect(DB_PATH)
+    """One connection per unit of work: commits on success, rolls back on error.
+
+    BEGIN IMMEDIATE takes the write lock before the first read, so the positions a
+    unit of work reads cannot change before it commits; other requests wait.
+    """
+    conn = sqlite3.connect(DB_PATH, autocommit=True)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     try:
-        with conn:
+        conn.execute("BEGIN IMMEDIATE")
+        try:
             yield conn
+        except BaseException:
+            conn.execute("ROLLBACK")
+            raise
+        conn.execute("COMMIT")
     finally:
         conn.close()
 
@@ -73,9 +82,7 @@ def parse_id(value: str, prefix: str) -> int:
 
 def ensure_user(conn: sqlite3.Connection, username: str) -> None:
     """Create the user, their board and the default columns on first sign in."""
-    # Insert first instead of checking first: two concurrent first sign-ins would
-    # both see no user and the second insert would fail. The write lock makes the
-    # second insert wait for the first transaction, then skip.
+    # A repeat sign in inserts nothing, so the board is only seeded once
     inserted = conn.execute(
         "INSERT INTO users (username) VALUES (?) ON CONFLICT (username) DO NOTHING", (username,)
     )

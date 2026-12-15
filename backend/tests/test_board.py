@@ -1,3 +1,5 @@
+import sqlite3
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -95,6 +97,22 @@ def test_delete_card_closes_gap(signed_in):
     (d,) = add_cards(signed_in, column_id, "D")
     assert stored_positions(column_id) == [0, 1, 2]
     assert card_ids_in(signed_in.get("/api/board").json(), column_id) == [a, c, d]
+
+
+def test_rename_column_rejects_empty_title(signed_in):
+    column_id = column_ids(signed_in)[0]
+    assert signed_in.patch(f"/api/columns/{column_id}", json={"title": ""}).status_code == 422
+
+
+def test_unit_of_work_holds_write_lock_from_first_read(signed_in):
+    # Positions are read before they are written, so no other request may commit in
+    # between: two overlapping creates would otherwise put two cards at one position
+    with db.connect() as conn:
+        db.get_board_id(conn, "user")
+        other = sqlite3.connect(db.DB_PATH, timeout=0)
+        with pytest.raises(sqlite3.OperationalError, match="locked"):
+            other.execute("INSERT INTO users (username) VALUES ('other')")
+        other.close()
 
 
 @pytest.mark.parametrize(
