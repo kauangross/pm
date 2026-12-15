@@ -54,4 +54,10 @@ describe("App", () => {
     expect(screen.queryAllByTestId(/column-/)).toHaveLength(0);
   });
 
+  it("shows sign in and an error when the server cannot be reached", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
+    render(<App />);
+    await signIn("password");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not reach the server");
+  });
 });

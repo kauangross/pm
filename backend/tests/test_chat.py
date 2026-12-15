@@ -121,3 +121,9 @@ def test_model_failure_returns_502(signed_in, model, error):
     model.error = error
     response = signed_in.post("/api/chat", json={"message": "Hi"})
     assert response.status_code == 502
+
+
+def test_model_without_result_returns_502(signed_in, model):
+    model.result = None
+    response = signed_in.post("/api/chat", json={"message": "Hi"})
+    assert response.status_code == 502

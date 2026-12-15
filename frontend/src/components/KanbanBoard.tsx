@@ -41,6 +41,7 @@ export const KanbanBoard = ({ onLogout }: KanbanBoardProps) => {
   const [activeCardId, setActiveCardId] = useState<string | null>(null);
   const [chatOpen, setChatOpen] = useState(true);
   const [saveFailed, setSaveFailed] = useState(false);
+  const [reloads, setReloads] = useState(0);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -59,6 +60,7 @@ export const KanbanBoard = ({ onLogout }: KanbanBoardProps) => {
       setBoard(await change);
     } catch {
       setSaveFailed(true);
+      setReloads((count) => count + 1);
       api.getBoard().then(setBoard, () => {});
     }
   };
@@ -138,7 +140,7 @@ export const KanbanBoard = ({ onLogout }: KanbanBoardProps) => {
               onDragStart={handleDragStart}
               onDragEnd={handleDragEnd}
             >
-              <div className="grid flex-1 grid-cols-[repeat(5,minmax(200px,1fr))] gap-4">
+              <div key={reloads} className="grid flex-1 grid-cols-[repeat(5,minmax(200px,1fr))] gap-4">
                 {board.columns.map((column, index) => (
                   <KanbanColumn
                     key={column.id}

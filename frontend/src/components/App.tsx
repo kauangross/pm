@@ -9,7 +9,7 @@ export const App = () => {
   const [username, setUsername] = useState<string | null | undefined>(undefined);
 
   useEffect(() => {
-    getMe().then(setUsername);
+    getMe().then(setUsername, () => setUsername(null));
   }, []);
 
   if (username === undefined) {

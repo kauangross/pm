@@ -261,4 +261,5 @@ Result: backend 36 passed (2 live), 99% coverage; frontend 15 unit tests, 88% co
 - [x] `styles.tsx`: `fieldClass` and `solidButtonClass` replace a `className.replace()` in the chat and two copies of the primary button classes; the stroke `Icon` is shared by the card and the chat
 - [x] `KanbanBoard`: the four handlers that only wrapped `save(api.x(...))` are inlined; the duplicate `active.id === over.id` check is left to `moveCard`
 - [x] Backend: `ai.complete()` and its live test removed (only the test used it; `test_chat_creates_card` still checks the live API); `Operation` type for the AI operations, used by `chat.apply`
-- [x] Backend 34 passed (1 live skipped), 99% coverage; frontend 17 unit tests, 91% coverage
+- [x] Bugs from `docs/code_review.md`: 7 (no result from the model or a missing key returned 500; now `OpenAIError`, so 502), 8 (a failed rename left the unsaved title in the input; the columns now remount when the board is reloaded after a failure), 9 (an unreachable server left a blank page or threw on sign in; now the sign in form and "Could not reach the server"). Each with a test that fails without the fix
+- [x] Backend 35 passed (1 live skipped), 99% coverage; frontend 19 unit tests, 91% coverage; 9 e2e tests passing in 3 runs in a row

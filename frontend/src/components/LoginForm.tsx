@@ -13,10 +13,14 @@ export const LoginForm = ({ onLogin }: LoginFormProps) => {
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (await login(username, password)) {
-      onLogin(username);
-    } else {
-      setError("Invalid username or password");
+    try {
+      if (await login(username, password)) {
+        onLogin(username);
+      } else {
+        setError("Invalid username or password");
+      }
+    } catch {
+      setError("Could not reach the server");
     }
   };
 

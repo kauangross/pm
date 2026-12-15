@@ -3,7 +3,7 @@ import os
 from functools import cache
 from typing import Literal
 
-from openai import OpenAI
+from openai import OpenAI, OpenAIError
 from pydantic import BaseModel, Field
 
 MODEL = "openai/gpt-oss-120b"
@@ -59,7 +59,7 @@ class ChatResult(BaseModel):
 
 @cache
 def client() -> OpenAI:
-    return OpenAI(base_url="https://openrouter.ai/api/v1", api_key=os.environ["OPENROUTER_API_KEY"])
+    return OpenAI(base_url="https://openrouter.ai/api/v1", api_key=os.environ.get("OPENROUTER_API_KEY"))
 
 
 def plan_changes(board: dict, history: list[dict], message: str) -> ChatResult:
@@ -75,4 +75,7 @@ def plan_changes(board: dict, history: list[dict], message: str) -> ChatResult:
         reasoning_effort="low",
         extra_body=EXTRA_BODY,
     )
-    return completion.choices[0].message.parsed
+    result = completion.choices[0].message.parsed
+    if result is None:
+        raise OpenAIError("The model returned no result")
+    return result
