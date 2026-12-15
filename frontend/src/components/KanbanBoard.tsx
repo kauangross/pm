@@ -13,6 +13,7 @@ import {
   type DragEndEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
+import { ChatSidebar } from "@/components/ChatSidebar";
 import { KanbanColumn } from "@/components/KanbanColumn";
 import { KanbanCardPreview } from "@/components/KanbanCardPreview";
 import { BrandMark, secondaryButtonClass } from "@/components/styles";
@@ -34,6 +35,7 @@ type KanbanBoardProps = {
 export const KanbanBoard = ({ onLogout }: KanbanBoardProps) => {
   const [board, setBoard] = useState<BoardData | null>(null);
   const [activeCardId, setActiveCardId] = useState<string | null>(null);
+  const [chatOpen, setChatOpen] = useState(true);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -88,44 +90,57 @@ export const KanbanBoard = ({ onLogout }: KanbanBoardProps) => {
   const activeCard = board && activeCardId ? board.cards[activeCardId] : null;
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex h-screen flex-col">
       <header className="flex h-14 shrink-0 items-center justify-between border-b border-line px-6">
         <div className="flex items-center gap-2.5">
           <BrandMark />
           <h1 className="text-sm font-semibold tracking-tight">Kanban Studio</h1>
         </div>
-        <button type="button" onClick={onLogout} className={secondaryButtonClass}>
-          Log out
-        </button>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => setChatOpen(!chatOpen)}
+            aria-expanded={chatOpen}
+            className={secondaryButtonClass}
+          >
+            {chatOpen ? "Hide chat" : "AI chat"}
+          </button>
+          <button type="button" onClick={onLogout} className={secondaryButtonClass}>
+            Log out
+          </button>
+        </div>
       </header>
 
-      <main className="flex flex-1 flex-col overflow-x-auto p-6">
-        {board && (
-          <DndContext
-            sensors={sensors}
-            collisionDetection={collisionDetection}
-            onDragStart={handleDragStart}
-            onDragEnd={handleDragEnd}
-          >
-            <div className="grid flex-1 grid-cols-[repeat(5,minmax(240px,1fr))] gap-4">
-              {board.columns.map((column) => (
-                <KanbanColumn
-                  key={column.id}
-                  column={column}
-                  cards={column.cardIds.map((cardId) => board.cards[cardId])}
-                  onRename={handleRenameColumn}
-                  onAddCard={handleAddCard}
-                  onEditCard={handleEditCard}
-                  onDeleteCard={handleDeleteCard}
-                />
-              ))}
-            </div>
-            <DragOverlay>
-              {activeCard ? <KanbanCardPreview card={activeCard} /> : null}
-            </DragOverlay>
-          </DndContext>
-        )}
-      </main>
+      <div className="flex min-h-0 flex-1">
+        <main className="flex min-w-0 flex-1 flex-col overflow-auto p-6">
+          {board && (
+            <DndContext
+              sensors={sensors}
+              collisionDetection={collisionDetection}
+              onDragStart={handleDragStart}
+              onDragEnd={handleDragEnd}
+            >
+              <div className="grid flex-1 grid-cols-[repeat(5,minmax(200px,1fr))] gap-4">
+                {board.columns.map((column) => (
+                  <KanbanColumn
+                    key={column.id}
+                    column={column}
+                    cards={column.cardIds.map((cardId) => board.cards[cardId])}
+                    onRename={handleRenameColumn}
+                    onAddCard={handleAddCard}
+                    onEditCard={handleEditCard}
+                    onDeleteCard={handleDeleteCard}
+                  />
+                ))}
+              </div>
+              <DragOverlay>
+                {activeCard ? <KanbanCardPreview card={activeCard} /> : null}
+              </DragOverlay>
+            </DndContext>
+          )}
+        </main>
+        <ChatSidebar open={chatOpen} onBoardChange={setBoard} />
+      </div>
     </div>
   );
 };

@@ -7,11 +7,9 @@ const send = (path: string, method = "GET", body?: unknown) =>
     body: body === undefined ? undefined : JSON.stringify(body),
   });
 
-const boardRequest = async (
-  path: string,
-  method = "GET",
-  body?: unknown
-): Promise<BoardData> => {
+export type ChatMessage = { role: "user" | "assistant"; content: string };
+
+const request = async <T = BoardData>(path: string, method = "GET", body?: unknown): Promise<T> => {
   const response = await send(path, method, body);
   if (!response.ok) {
     // Sessions live in server memory, so a server restart signs the user out;
@@ -36,19 +34,22 @@ export const logout = async () => {
   await send("/api/logout", "POST");
 };
 
-export const getBoard = () => boardRequest("/api/board");
+export const getBoard = () => request("/api/board");
 
 export const renameColumn = (columnId: string, title: string) =>
-  boardRequest(`/api/columns/${columnId}`, "PATCH", { title });
+  request(`/api/columns/${columnId}`, "PATCH", { title });
 
 export const createCard = (columnId: string, title: string, details: string) =>
-  boardRequest("/api/cards", "POST", { column_id: columnId, title, details });
+  request("/api/cards", "POST", { column_id: columnId, title, details });
 
 export const updateCard = (cardId: string, title: string, details: string) =>
-  boardRequest(`/api/cards/${cardId}`, "PATCH", { title, details });
+  request(`/api/cards/${cardId}`, "PATCH", { title, details });
 
 export const moveCard = (cardId: string, columnId: string, position: number) =>
-  boardRequest(`/api/cards/${cardId}/move`, "POST", { column_id: columnId, position });
+  request(`/api/cards/${cardId}/move`, "POST", { column_id: columnId, position });
 
 export const deleteCard = (cardId: string) =>
-  boardRequest(`/api/cards/${cardId}`, "DELETE");
+  request(`/api/cards/${cardId}`, "DELETE");
+
+export const chat = (message: string, history: ChatMessage[]) =>
+  request<{ reply: string; board: BoardData }>("/api/chat", "POST", { message, history });

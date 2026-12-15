@@ -209,12 +209,12 @@ Result: done. 33 backend tests (2 live, skipped without key), 99% coverage. `/ap
 
 ## Part 10: AI chat sidebar
 
-- [ ] Collapsible sidebar on the right of the board, using the project color scheme
-- [ ] Message list (user and assistant), input and send button (purple), loading indicator while waiting
-- [ ] History kept in React state and sent with each message
-- [ ] When the response contains a board, the board on screen updates immediately
-- [ ] Error message in the chat when the request fails
-- [ ] Update `frontend/AGENTS.md`
+- [x] Collapsible sidebar on the right of the board, using the project color scheme
+- [x] Message list (user and assistant), input and send button (purple), loading indicator while waiting
+- [x] History kept in React state and sent with each message
+- [x] When the response contains a board, the board on screen updates immediately
+- [x] Error message in the chat when the request fails
+- [x] Update `frontend/AGENTS.md`
 
 Tests:
 - Unit (fetch mocked): sending a message shows the reply and updates the board; history is sent on the next message; a failed request shows an error
@@ -222,3 +222,12 @@ Tests:
 - Manual: real conversation that creates, edits, moves and deletes cards
 
 Success criteria: the user can manage cards through the chat and sees the board update without reloading; frontend coverage stays about 80%.
+
+Result: done. 14 unit tests (88% frontend coverage), 6 e2e tests, 31 backend tests (plus 2 live). The chat starts open and is toggled from the header; it stays mounted while hidden so the conversation is kept. A failed message goes back into the input and is left out of the history. The layout now fills the viewport (the board area scrolls, the chat input stays in view), and the minimum column width went from 240px to 200px so the five columns fit beside the chat on a 1440px screen. Checked in a browser against a throwaway container with the real model: creating three cards, moving and renaming, then deleting, with the board updating after each reply.
+
+### Fix: concurrent first sign-ins (found in Part 10)
+
+- [x] Root cause: `ensure_user` checked for the user and then inserted it. The new e2e file made three workers sign in at once on an empty database; two saw no user and the second insert failed with `UNIQUE constraint failed: users.username` (500). Reproduced with two connections: B checks while A's insert is uncommitted
+- [x] Fix: insert with `ON CONFLICT (username) DO NOTHING` and only seed the board when a row was inserted; the SQLite write lock makes the second insert wait for the first transaction. The reproduction then passes with one user and one board
+- [x] One unexplained failure: in the first e2e run of Part 10, a drag in `board changes persist after reload` did not land. It did not happen again in 15 full runs on fresh containers, so it is recorded here rather than fixed
+
