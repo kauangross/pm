@@ -38,6 +38,8 @@ CREATE TABLE IF NOT EXISTS users (
     created_at    TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE UNIQUE INDEX IF NOT EXISTS users_username_nocase ON users (username COLLATE NOCASE);
+
 CREATE TABLE IF NOT EXISTS sessions (
     token      TEXT PRIMARY KEY,
     user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -142,7 +144,7 @@ def parse_id(value: str, prefix: str) -> int:
 
 def create_user(conn: sqlite3.Connection, username: str, password: str) -> User | None:
     row = conn.execute(
-        "INSERT INTO users (username, password_hash) VALUES (?, ?) ON CONFLICT (username) DO NOTHING RETURNING id",
+        "INSERT INTO users (username, password_hash) VALUES (?, ?) ON CONFLICT DO NOTHING RETURNING id",
         (username, hash_password(password)),
     ).fetchone()
     if row is None:
@@ -153,12 +155,13 @@ def create_user(conn: sqlite3.Connection, username: str, password: str) -> User 
 
 def find_user(conn: sqlite3.Connection, username: str) -> sqlite3.Row | None:
     return conn.execute(
-        "SELECT id, username, password_hash FROM users WHERE username = ?", (username,)
+        "SELECT id, username, password_hash FROM users WHERE username = ? COLLATE NOCASE", (username,)
     ).fetchone()
 
 
 def create_session(conn: sqlite3.Connection, user_id: int) -> str:
     token = secrets.token_urlsafe(32)
+    conn.execute("DELETE FROM sessions WHERE expires_at <= datetime('now')")
     conn.execute(
         "INSERT INTO sessions (token, user_id, expires_at) VALUES (?, ?, datetime('now', ?))",
         (token, user_id, f"+{SESSION_DAYS} days"),

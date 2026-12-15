@@ -73,3 +73,21 @@ def test_expired_session_is_rejected(signed_in):
     with db.connect() as conn:
         conn.execute("UPDATE sessions SET expires_at = datetime('now', '-1 minute')")
     assert signed_in.get("/api/me").status_code == 401
+
+
+def test_signing_in_removes_expired_sessions(signed_in, client):
+    with db.connect() as conn:
+        conn.execute("UPDATE sessions SET expires_at = datetime('now', '-1 minute')")
+    client.post("/api/login", json={"username": "user", "password": "password"})
+    with db.connect() as conn:
+        assert conn.execute("SELECT COUNT(*) FROM sessions WHERE expires_at <= datetime('now')").fetchone()[0] == 0
+        assert conn.execute("SELECT COUNT(*) FROM sessions").fetchone()[0] == 1
+
+
+def test_usernames_ignore_case(client):
+    assert client.post("/api/register", json={"username": "Ana.Silva", "password": "long-secret"}).status_code == 201
+    client.post("/api/logout")
+
+    assert client.post("/api/register", json={"username": "ana.silva", "password": "other-secret"}).status_code == 409
+    response = client.post("/api/login", json={"username": "ANA.SILVA", "password": "long-secret"})
+    assert response.json() == {"username": "Ana.Silva"}
