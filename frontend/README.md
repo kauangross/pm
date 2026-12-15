@@ -2,9 +2,10 @@
 
 ## Run
 
+The frontend calls the backend at relative `/api` URLs and `npm run dev` has no proxy, so run the whole app through Docker from the project root:
+
 ```bash
-npm install
-npm run dev
+scripts/start.sh   # http://localhost:8000
 ```
 
 ## Tests
