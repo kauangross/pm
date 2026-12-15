@@ -183,27 +183,29 @@ Result: done. `openai` 3.69.1. A plain union of four Pydantic models with a `Lit
 
 ## Part 9: AI with the Kanban board
 
-- [ ] `POST /api/chat` with `{message, history}`; requires the session cookie
-- [ ] The system prompt includes the current board JSON and explains the allowed operations
-- [ ] Structured output schema (Pydantic, in the shape confirmed in Part 8): `{reply: string, operations: [...]}` where each operation is one of:
+- [x] `POST /api/chat` with `{message, history}`; requires the session cookie
+- [x] The system prompt includes the current board JSON and explains the allowed operations
+- [x] Structured output schema (Pydantic, in the shape confirmed in Part 8): `{reply: string, operations: [...]}` where each operation is one of:
   - `create_card(column_id, title, details)` (always added at the end of the column)
   - `update_card(card_id, title, details)`
   - `move_card(card_id, column_id, position)`
   - `delete_card(card_id)`
-- [ ] Apply the operations with the same database functions as the board routes, in one transaction
-- [ ] Response: `{reply, board}`
-- [ ] Errors: an operation with an unknown id or another user's id returns 404 and nothing is applied (the transaction rolls back); an OpenRouter failure or a reply that does not match the schema returns 502. The chat shows an error in both cases (Part 10)
-- [ ] Update `backend/AGENTS.md`
+- [x] Apply the operations with the same database functions as the board routes, in one transaction
+- [x] Response: `{reply, board}`
+- [x] Errors: an operation with an unknown id or another user's id returns 404 and nothing is applied (the transaction rolls back); an OpenRouter failure or a reply that does not match the schema returns 502. The chat shows an error in both cases (Part 10)
+- [x] Update `backend/AGENTS.md`
 
 Tests (OpenRouter mocked):
 - One response with all four operation types is applied correctly
 - A reply with no operations leaves the board unchanged
 - An operation that references an unknown id or another user's card returns 404 and leaves the board unchanged
-- An OpenRouter failure returns 502
+- An OpenRouter failure or a reply that does not match the schema returns 502
 - The board JSON and history are included in the request sent to the model
 - One live test (skipped without key): asking to create a card results in a new card
 
 Success criteria: chat requests return a reply and correctly change the board; backend coverage stays about 80%.
+
+Result: done. 33 backend tests (2 live, skipped without key), 99% coverage. `/api/chat` is also listed in the parametrized sign-in test. The model call runs outside the database transaction, and the operations are applied in a second one, so a bad id rolls back every operation in the response. A negative move position from the model is treated as 0. Checked by hand against a throwaway container (no volume): creating three cards, then moving, editing and deleting in one message, then a question that leaves the board unchanged; each reply took about 1 second.
 
 ## Part 10: AI chat sidebar
 

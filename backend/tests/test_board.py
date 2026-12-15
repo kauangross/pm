@@ -106,23 +106,11 @@ def test_delete_card_closes_gap(signed_in):
         ("PATCH", "/api/cards/card-1", {"title": "X"}),
         ("POST", "/api/cards/card-1/move", {"column_id": "col-1", "position": 0}),
         ("DELETE", "/api/cards/card-1", None),
+        ("POST", "/api/chat", {"message": "Hi"}),
     ],
 )
 def test_board_routes_require_sign_in(client, method, path, body):
     assert client.request(method, path, json=body).status_code == 401
-
-
-@pytest.fixture
-def other_user():
-    """Another user's column and card, created directly in the database."""
-    with db.connect() as conn:
-        db.ensure_user(conn, "other")
-        board_id = db.get_board_id(conn, "other")
-        column_id = conn.execute(
-            "SELECT id FROM columns WHERE board_id = ? ORDER BY position", (board_id,)
-        ).fetchone()["id"]
-        card_id = db.create_card(conn, board_id, column_id, "Private", "")
-    return f"col-{column_id}", f"card-{card_id}"
 
 
 @pytest.mark.parametrize(
