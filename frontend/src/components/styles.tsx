@@ -14,6 +14,15 @@ export const primaryButtonClass = `${solidButtonClass} px-4 py-1.5 text-xs`;
 
 export const secondaryButtonClass = `${buttonClass} px-3.5 py-1.5 text-xs text-muted hover:bg-black/5 hover:text-ink`;
 
+export const icons = {
+  pencil: "M17 3a2.8 2.8 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5Z",
+  trash: "M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6",
+  plus: "M12 5v14M5 12h14",
+  arrowUp: "M12 19V5M5 12l7-7 7 7",
+  check: "M5 12.5l4.5 4.5L19 7",
+  focus: "M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M12 8a4 4 0 1 0 0 8 4 4 0 1 0 0-8",
+};
+
 export const Icon = ({ path, className = "h-3.5 w-3.5" }: { path: string; className?: string }) => (
   <svg
     viewBox="0 0 24 24"

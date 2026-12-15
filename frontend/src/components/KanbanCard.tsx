@@ -2,21 +2,20 @@ import { useCallback, useState } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import clsx from "clsx";
-import type { Card } from "@/lib/kanban";
+import type { Card, CardFields } from "@/lib/kanban";
+import { CardBadges } from "@/components/CardBadges";
 import { CardForm } from "@/components/CardForm";
-import { Icon } from "@/components/styles";
+import { Icon, icons } from "@/components/styles";
 
 type KanbanCardProps = {
   card: Card;
-  onEdit: (cardId: string, title: string, details: string) => void;
+  onEdit: (cardId: string, card: CardFields) => void;
   onDelete: (cardId: string) => void;
 };
 
 const iconButtonClass =
   "rounded-full p-1.5 text-muted transition hover:bg-black/5 hover:text-ink";
 
-const pencilPath = "M17 3a2.8 2.8 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5Z";
-const trashPath = "M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6";
 
 export const KanbanCard = ({ card, onEdit, onDelete }: KanbanCardProps) => {
   const [isEditing, setIsEditing] = useState(false);
@@ -57,11 +56,10 @@ export const KanbanCard = ({ card, onEdit, onDelete }: KanbanCardProps) => {
     >
       {isEditing ? (
         <CardForm
-          initialTitle={card.title}
-          initialDetails={card.details}
+          initial={card}
           submitLabel="Save"
-          onSubmit={(title, details) => {
-            onEdit(card.id, title, details);
+          onSubmit={(fields) => {
+            onEdit(card.id, fields);
             setIsEditing(false);
           }}
           onCancel={() => setIsEditing(false)}
@@ -72,6 +70,7 @@ export const KanbanCard = ({ card, onEdit, onDelete }: KanbanCardProps) => {
           {card.details && (
             <p className="mt-1.5 text-[13px] leading-5 text-muted">{card.details}</p>
           )}
+          <CardBadges card={card} />
           <div className="absolute right-2 top-2 flex rounded-full bg-white opacity-0 transition duration-200 group-hover:opacity-100 focus-within:opacity-100">
             <button
               type="button"
@@ -79,7 +78,7 @@ export const KanbanCard = ({ card, onEdit, onDelete }: KanbanCardProps) => {
               className={iconButtonClass}
               aria-label={`Edit ${card.title}`}
             >
-              <Icon path={pencilPath} />
+              <Icon path={icons.pencil} />
             </button>
             <button
               type="button"
@@ -87,7 +86,7 @@ export const KanbanCard = ({ card, onEdit, onDelete }: KanbanCardProps) => {
               className={`${iconButtonClass} hover:text-danger`}
               aria-label={`Delete ${card.title}`}
             >
-              <Icon path={trashPath} />
+              <Icon path={icons.trash} />
             </button>
           </div>
         </>

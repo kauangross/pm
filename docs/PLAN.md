@@ -281,3 +281,45 @@ Result: backend 36 passed (2 live), 99% coverage; frontend 15 unit tests, 88% co
 - [x] Held back, both because the lint toolchain does not support them yet: ESLint 10 (it works, but `eslint-plugin-import`, `jsx-a11y` and `react` inside `eslint-config-next` declare ESLint 9 at most, so the dependency tree is invalid) and TypeScript 7 (`typescript-eslint` supports TypeScript below 6.1, so the range is `~6.0.3`)
 - [x] Coverage reads 87% instead of 91% for the same code and tests: Vitest 5 measures it differently
 - [x] After each step: lint, type check, unit tests and build; e2e tests after the minor updates and at the end
+
+### Accounts and several boards per user
+
+- [x] Accounts: `POST /api/register` (username 3 to 32 of letters, digits, `.`, `_`, `-`; password 8 to 128), scrypt password hashes from the standard library (no new dependency), sessions stored in SQLite for 30 days instead of in memory, so a restart no longer logs everyone out. The demo account `user` / `password` is created on startup
+- [x] Several boards per user: list, create (with the 5 default columns), rename, delete (409 for the last board). Board routes move under `/api/boards/{id}` and the chat to `/api/boards/{id}/chat`. Column and card routes keep their paths and find their board through the id; a card cannot move to a column of another board
+- [x] Migration instead of a volume reset: the database records its schema version in `PRAGMA user_version`, and startup migrates the MVP schema (adds the password hash for `password`, rebuilds `boards` without `UNIQUE` and with a title) in one transaction. Tested on a database built with the old schema. The existing `pm-data` volume keeps its board and cards
+- [x] Frontend: Create account mode in the sign in form; `Workspace` with the board list sidebar (create inline, delete after a confirm, the open board marked with `aria-current`); the board title is editable in place (`EditableTitle`, shared with column titles); the chat toggle moved next to the board title
+- [x] The e2e keyboard test waits until the card is over the target column. With the 208px sidebar, the board is narrower than its grid, so the first ArrowRight scrolls the board and the card lands over its own column; the old check ("no longer over the card itself") accepted that and dropped the card where it was. A second ArrowRight moves it, which is dnd-kit's normal behavior
+- [x] Backend 61 passed (1 live skipped), 99% coverage; frontend 30 unit tests; 12 e2e tests passing twice in a row on fresh containers
+
+### Priorities, due dates and WIP limits
+
+- [x] Cards have a priority (`none`, `low`, `medium`, `high`) and an optional due date; columns have an optional WIP limit (1 to 99). Schema version 2, migrated in place from version 1 (and from 0, through both steps); tested from both versions
+- [x] Card and column PATCH routes replace all their fields, like the card update already did, so the client always sends the full state; omitted fields go back to their defaults
+- [x] UI: priority and due date in the card form; badges on the card (overdue in red, due today in orange, against the local date); the column count opens a WIP limit input and turns red over the limit, with "Over the WIP limit". The limit only warns: blocking a drop would get in the way more than it helps in a personal organizer
+- [x] AI: create and update operations carry priority and due date; the prompt gives today's date with the weekday, so "due Friday" resolves to the right day. Root cause of a regression found with the live API: when the operations shared a base model, `type` came after the card fields in the JSON schema, and the model only ever produced moves and deletes (while its reply said the cards were added). With `type` first it chose correctly in every run. A test checks `type` is first in each operation
+- [x] Backend 74 passed (2 live, run with the key), 99% coverage; frontend 40 unit tests, 91% coverage; 13 e2e tests
+
+### Focus view and planning with AI
+
+- [x] Focus: `GET /api/focus` returns the user's open cards (not in their board's last column) with a due date or high priority, across all boards, ordered by due date and then priority. The frontend groups them by the local date (Overdue, Today, Upcoming, High priority with no date), links each card to its board and marks it done by moving it to the last column. "Done" means the last column rather than a new flag, so the board stays the single source of truth
+- [x] Plan with AI: `POST /api/boards/plan {goal}` asks the model for a `BoardPlan` (title, 5 to 12 ordered cards with priority and due date up to the goal's deadline, in the goal's language) and creates the board with the cards in Backlog in one transaction; nothing is created when the model fails (502). Checked against the live API in English and Portuguese, and with a live test
+- [x] Backend 82 passed (3 live, run with the key), 99% coverage; frontend 49 unit tests, 92% coverage; 15 e2e tests
+
+### Review of the accounts, cards and Focus work
+
+Each defect was reproduced by a test that failed before the fix.
+
+- [x] A failed board rename left the unsaved title in the heading (the same class of bug as code review finding 8 for columns). `onRename` now reports whether it saved; the title is applied only then, otherwise the title input remounts with the saved title
+- [x] A WIP limit outside 1 to 99, or not a whole number, was sent to the backend, rejected with 422 and shown as "Could not save your change.". The input's own validation (`min`, `max`, integer `step`) now decides, and an invalid value closes the input without a request
+- [x] Usernames were case sensitive, so `Ana` and `ana` could be two accounts. A unique index on `username COLLATE NOCASE` and a case-insensitive lookup make them one; checked on a copy of the real database, where the lookup uses the index
+- [x] Expired sessions stayed in the table forever; creating a session now deletes them
+- [x] Backend 84 passed (3 live skipped without the key), 99% coverage; frontend 53 unit tests, 92% coverage; 15 e2e tests
+
+### End-to-end check on real data
+
+- [x] Ran the current image on a copy of the real `pm-data` database (port 8002, separate volume, removed afterwards) with the API key: the version 0 database migrated with its board and cards, sign in ignored case, the chat set priority and due dates, Plan with AI built boards in English and Portuguese, and Focus listed cards from both boards
+- [x] Focus was flooded after planning a long project: every dated card showed up, down to tasks months away. Focus now shows overdue, today and the next 7 days, plus high priority cards whatever their date; the rest stays on the board (`focusGroups`, tested across a month end)
+- [x] The keyboard e2e test failed once. The trace showed the `/move` request with no response and the reload 53 ms after it: the test reloaded while the optimistic move was still saving. Drags in the e2e tests now wait for the `/move` response, which also covers two other tests with the same race
+- [x] Later e2e failures lasted exactly as long as macOS sleeps on battery (521 s and 934 s in `pmset -g log`), at the second the requests stopped; not a code issue. 3 clean runs of 15 tests with the final code
+- [ ] Open: one board planned from an English goal came back in Spanish (1 of 4 live plans; the other 3 matched the goal's language). Not measured further because the OpenRouter credits ran out (402), so the prompt is unchanged; measure with repeated live plans before changing it
+- [x] Backend 84 passed (3 live), 99% coverage; frontend 54 unit tests, 92% coverage; 15 e2e tests

@@ -15,6 +15,8 @@ const addCard = async (target: Locator, title: string, details = "") => {
   await expect(target.getByText(title)).toBeVisible();
 };
 
+const moveSaved = (page: Page) => page.waitForResponse((response) => response.url().endsWith("/move"));
+
 const drag = async (page: Page, source: Locator, target: Locator) => {
   const from = await source.boundingBox();
   const to = await target.boundingBox();
@@ -24,7 +26,9 @@ const drag = async (page: Page, source: Locator, target: Locator) => {
   await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
   await page.mouse.down();
   await page.mouse.move(to.x + to.width / 2, to.y + 80, { steps: 12 });
+  const saved = moveSaved(page);
   await page.mouse.up();
+  await saved;
 };
 
 test("loads the kanban board", async ({ page }) => {
@@ -77,15 +81,21 @@ test("moves a card with the keyboard", async ({ page }) => {
 
   const card = source.locator("article", { hasText: "Keyboard card" });
   const cardId = (await card.getAttribute("data-testid"))!.replace(/^card-/, "");
+  const targetIds = await target
+    .locator("article")
+    .evaluateAll((cards) => cards.map((card) => card.getAttribute("data-testid")!.replace(/^card-/, "")));
+  const overTarget = new RegExp(`over droppable area (${["col-3", ...targetIds].join("|")})\\.`);
   const announcement = page.getByRole("status");
   await card.focus();
   await page.keyboard.press("Space");
   await expect(announcement).toContainText(`over droppable area ${cardId}.`);
   await expect(async () => {
     await page.keyboard.press("ArrowRight");
-    await expect(announcement).not.toContainText(`over droppable area ${cardId}.`, { timeout: 1000 });
+    await expect(announcement).toHaveText(overTarget, { timeout: 1000 });
   }).toPass();
+  const saved = moveSaved(page);
   await page.keyboard.press("Space");
+  await saved;
   await expect(target.getByText("Keyboard card")).toBeVisible();
 
   await page.reload();
@@ -126,4 +136,25 @@ test("moves a card into an empty column", async ({ page }) => {
 
   await page.reload();
   await expect(emptyColumn.getByText("Into empty column")).toBeVisible();
+});
+
+test("priority, due date and WIP limit persist after reload", async ({ page }) => {
+  const target = column(page, 4);
+  await target.getByRole("button", { name: /add a card/i }).click();
+  await target.getByPlaceholder("Card title").fill("Planned card");
+  await target.getByLabel("Priority").selectOption("high");
+  await target.getByLabel("Due date").fill("2099-06-30");
+  await target.getByRole("button", { name: /add card/i }).click();
+  const card = target.locator("article", { hasText: "Planned card" });
+  await expect(card.getByText("high")).toBeVisible();
+  await expect(card.getByText("Due Jun 30")).toBeVisible();
+
+  await target.getByRole("button", { name: /set WIP limit/ }).click();
+  await target.getByLabel("WIP limit").fill("1");
+  await target.getByLabel("WIP limit").press("Enter");
+  await page.waitForResponse((response) => response.url().includes("/api/columns/"));
+
+  await page.reload();
+  await expect(card.getByText("Due Jun 30")).toBeVisible();
+  await expect(target.getByRole("button", { name: /of 1, set WIP limit/ })).toBeVisible();
 });

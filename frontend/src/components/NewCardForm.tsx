@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { CardForm } from "@/components/CardForm";
+import type { CardFields } from "@/lib/kanban";
 
 type NewCardFormProps = {
-  onAdd: (title: string, details: string) => void;
+  onAdd: (card: CardFields) => void;
 };
 
 export const NewCardForm = ({ onAdd }: NewCardFormProps) => {
@@ -14,8 +15,8 @@ export const NewCardForm = ({ onAdd }: NewCardFormProps) => {
         <div className="animate-pop rounded-2xl bg-white p-3 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_14px_rgba(0,0,0,0.04)]">
           <CardForm
             submitLabel="Add card"
-            onSubmit={(title, details) => {
-              onAdd(title, details);
+            onSubmit={(card) => {
+              onAdd(card);
               setIsOpen(false);
             }}
             onCancel={() => setIsOpen(false)}

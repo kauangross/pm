@@ -1,15 +1,16 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import clsx from "clsx";
-import { AssistantOrb, Icon, fieldClass, solidButtonClass } from "@/components/styles";
+import { AssistantOrb, Icon, fieldClass, icons, solidButtonClass } from "@/components/styles";
 import * as api from "@/lib/api";
 import type { BoardData } from "@/lib/kanban";
 
 type ChatSidebarProps = {
+  boardId: string;
   open: boolean;
   onBoardChange: (board: BoardData) => void;
 };
 
-export const ChatSidebar = ({ open, onBoardChange }: ChatSidebarProps) => {
+export const ChatSidebar = ({ boardId, open, onBoardChange }: ChatSidebarProps) => {
   const [messages, setMessages] = useState<api.ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -33,7 +34,7 @@ export const ChatSidebar = ({ open, onBoardChange }: ChatSidebarProps) => {
     setError(false);
     setLoading(true);
     try {
-      const { reply, board } = await api.chat(message, messages);
+      const { reply, board } = await api.chat(boardId, message, messages);
       setMessages([
         ...messages,
         { role: "user", content: message },
@@ -69,7 +70,7 @@ export const ChatSidebar = ({ open, onBoardChange }: ChatSidebarProps) => {
             />
             <h3 className="mt-6 text-xl font-semibold tracking-tight">How can I help?</h3>
             <p className="mt-2 text-sm leading-6 text-muted">
-              Ask me to add, edit, move or delete cards on your board.
+              Ask me to add, move or delete cards, or to set their priorities and due dates.
             </p>
           </div>
         )}
@@ -117,7 +118,7 @@ export const ChatSidebar = ({ open, onBoardChange }: ChatSidebarProps) => {
           aria-label="Send"
           className={`${solidButtonClass} flex h-10 w-10 shrink-0 items-center justify-center`}
         >
-          <Icon path="M12 19V5M5 12l7-7 7 7" className="h-4 w-4" />
+          <Icon path={icons.arrowUp} className="h-4 w-4" />
         </button>
       </form>
     </aside>

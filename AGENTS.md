@@ -3,19 +3,19 @@
 ## Business Requirements
 
 This project is building a Project Management App. Key features:
-- A user can sign in
-- When signed in, the user sees a Kanban board representing their project
+- A user can create an account and sign in
+- A user has several Kanban boards, one per project, and can create, rename, switch between and delete them
 - The Kanban board has fixed columns that can be renamed
-- The cards on the Kanban board can be added, edited, deleted and moved with drag and drop
-- There is an AI chat feature in a sidebar; the AI is able to create / edit / move / delete one or more cards
+- The cards on the Kanban board can be added, edited, deleted and moved with drag and drop; a card can have a priority and a due date, and a column a WIP limit
+- There is an AI chat feature in a sidebar; the AI is able to create / edit / move / delete one or more cards, including their priority and due date
+- A Focus view lists what needs attention across all boards (overdue, due today, due in the next 7 days, high priority) and can mark cards done
+- The AI can plan a new board from a goal: a title and an ordered list of cards with priorities and due dates up to the goal's deadline
 
 ## Limitations
 
-For the MVP, there will only be a user sign in (hardcoded to 'user' and 'password') but the database will support multiple users for future.
+Accounts are username and password only (no email, no password reset). A demo account `user` / `password` is created on startup.
 
-For the MVP, there will only be 1 Kanban board per signed in user.
-
-For the MVP, this will run locally (in a docker container)
+This runs locally (in a docker container)
 
 ## Technical Decisions
 
@@ -30,7 +30,7 @@ For the MVP, this will run locally (in a docker container)
 
 ## Current State
 
-The MVP is complete: the app runs in Docker with sign in, a Kanban board persisted per user in SQLite, and an AI chat sidebar that creates, edits, moves and deletes cards. See docs/PLAN.md for how it was built and the decisions made.
+The MVP is complete and is being extended: the app runs in Docker with accounts (hashed passwords, sessions stored in SQLite), several Kanban boards per user, and an AI chat sidebar that creates, edits, moves and deletes cards on the open board. See docs/PLAN.md for how it was built and the decisions made.
 
 Each area has its own AGENTS.md describing the code: `frontend/`, `backend/` and `scripts/`. The database is documented in `docs/DATABASE.md`.
 
@@ -43,7 +43,8 @@ Minimal, Apple-inspired: neutral grays with a single blue accent.
 - Blue Primary: `#0071e3` (hover `#0077ed`) - buttons, links, focus rings, user chat bubbles
 - Surface: `#f5f5f7` - page background
 - Line: `#d2d2d7` - hairlines
-- Danger: `#e30000` - errors, delete hover
+- Danger: `#e30000` - errors, delete hover, high priority, overdue, over the WIP limit
+- Warning: `#c93400` - medium priority, due today
 
 ## Coding standards
 

@@ -18,9 +18,10 @@ import {
 } from "@dnd-kit/core";
 import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { ChatSidebar } from "@/components/ChatSidebar";
+import { EditableTitle } from "@/components/EditableTitle";
 import { KanbanColumn } from "@/components/KanbanColumn";
 import { KanbanCardPreview } from "@/components/KanbanCardPreview";
-import { AssistantOrb, BrandMark, secondaryButtonClass } from "@/components/styles";
+import { AssistantOrb, secondaryButtonClass } from "@/components/styles";
 import * as api from "@/lib/api";
 import { moveCard, type BoardData } from "@/lib/kanban";
 
@@ -33,10 +34,11 @@ const collisionDetection: CollisionDetection = (args) => {
 };
 
 type KanbanBoardProps = {
-  onLogout: () => void;
+  boardId: string;
+  onRename: (title: string) => Promise<boolean>;
 };
 
-export const KanbanBoard = ({ onLogout }: KanbanBoardProps) => {
+export const KanbanBoard = ({ boardId, onRename }: KanbanBoardProps) => {
   const [board, setBoard] = useState<BoardData | null>(null);
   const [activeCardId, setActiveCardId] = useState<string | null>(null);
   const [chatOpen, setChatOpen] = useState(true);
@@ -51,8 +53,8 @@ export const KanbanBoard = ({ onLogout }: KanbanBoardProps) => {
   );
 
   useEffect(() => {
-    api.getBoard().then(setBoard);
-  }, []);
+    api.getBoard(boardId).then(setBoard);
+  }, [boardId]);
 
   const save = async (change: Promise<BoardData>) => {
     setSaveFailed(false);
@@ -61,7 +63,7 @@ export const KanbanBoard = ({ onLogout }: KanbanBoardProps) => {
     } catch {
       setSaveFailed(true);
       setReloads((count) => count + 1);
-      api.getBoard().then(setBoard, () => {});
+      api.getBoard(boardId).then(setBoard, () => {});
     }
   };
 
@@ -91,49 +93,49 @@ export const KanbanBoard = ({ onLogout }: KanbanBoardProps) => {
   const activeCard = board && activeCardId ? board.cards[activeCardId] : null;
 
   return (
-    <div className="flex h-screen flex-col">
-      <header className="z-10 flex h-12 shrink-0 items-center justify-between border-b border-black/[0.06] bg-white/70 px-6 backdrop-blur-xl backdrop-saturate-150">
-        <div className="flex items-center gap-2.5">
-          <BrandMark className="h-5 w-5" />
-          <h1 className="text-sm font-semibold tracking-tight">Kanban Studio</h1>
-        </div>
-        <div className="flex items-center gap-1">
-          {saveFailed && (
-            <p
-              role="alert"
-              className="mr-2 animate-pop rounded-full bg-danger/10 px-3 py-1 text-xs font-medium text-danger"
-            >
-              Could not save your change.
-            </p>
-          )}
-          <button
-            type="button"
-            onClick={() => setChatOpen(!chatOpen)}
-            aria-expanded={chatOpen}
-            className={clsx(
-              secondaryButtonClass,
-              "flex items-center gap-2",
-              chatOpen && "bg-black/5"
-            )}
-          >
-            <AssistantOrb />
-            {chatOpen ? "Hide chat" : "AI chat"}
-          </button>
-          <button type="button" onClick={onLogout} className={secondaryButtonClass}>
-            Log out
-          </button>
-        </div>
-      </header>
-
-      <div className="flex min-h-0 flex-1">
-        <main className="flex min-w-0 flex-1 flex-col overflow-auto px-6 pb-8 pt-10">
-          <div className="mb-8 animate-rise">
-            <h2 className="text-4xl font-semibold tracking-tight">Board</h2>
-            <p className="mt-2 text-lg text-muted">
-              Drag cards between columns, or ask the assistant.
-            </p>
-          </div>
-          {board && (
+    <div className="flex min-w-0 flex-1">
+      <main className="flex min-w-0 flex-1 flex-col overflow-auto px-6 pb-8 pt-8">
+        {board && (
+          <>
+            <div className="mb-8 flex animate-rise items-start justify-between gap-4">
+              <div className="min-w-0 flex-1">
+                <EditableTitle
+                  key={reloads}
+                  value={board.title}
+                  label="Board title"
+                  onSave={async (title) => {
+                    if (await onRename(title)) {
+                      setBoard((current) => current && { ...current, title });
+                    } else {
+                      setReloads((count) => count + 1);
+                    }
+                  }}
+                  className="-ml-2 w-full text-4xl font-semibold"
+                />
+                <p className="mt-1 text-lg text-muted">
+                  Drag cards between columns, or ask the assistant.
+                </p>
+              </div>
+              <div className="flex shrink-0 items-center gap-2 pt-2">
+                {saveFailed && (
+                  <p
+                    role="alert"
+                    className="animate-pop rounded-full bg-danger/10 px-3 py-1 text-xs font-medium text-danger"
+                  >
+                    Could not save your change.
+                  </p>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setChatOpen(!chatOpen)}
+                  aria-expanded={chatOpen}
+                  className={clsx(secondaryButtonClass, "flex items-center gap-2", chatOpen && "bg-black/5")}
+                >
+                  <AssistantOrb />
+                  {chatOpen ? "Hide chat" : "AI chat"}
+                </button>
+              </div>
+            </div>
             <DndContext
               sensors={sensors}
               collisionDetection={collisionDetection}
@@ -147,9 +149,9 @@ export const KanbanBoard = ({ onLogout }: KanbanBoardProps) => {
                     index={index}
                     column={column}
                     cards={column.cardIds.map((cardId) => board.cards[cardId])}
-                    onRename={(columnId, title) => save(api.renameColumn(columnId, title))}
-                    onAddCard={(columnId, title, details) => save(api.createCard(columnId, title, details))}
-                    onEditCard={(cardId, title, details) => save(api.updateCard(cardId, title, details))}
+                    onUpdate={(title, wipLimit) => save(api.updateColumn(column.id, title, wipLimit))}
+                    onAddCard={(card) => save(api.createCard(column.id, card))}
+                    onEditCard={(cardId, card) => save(api.updateCard(cardId, card))}
                     onDeleteCard={(cardId) => save(api.deleteCard(cardId))}
                   />
                 ))}
@@ -158,10 +160,10 @@ export const KanbanBoard = ({ onLogout }: KanbanBoardProps) => {
                 {activeCard ? <KanbanCardPreview card={activeCard} /> : null}
               </DragOverlay>
             </DndContext>
-          )}
-        </main>
-        <ChatSidebar open={chatOpen} onBoardChange={setBoard} />
-      </div>
+          </>
+        )}
+      </main>
+      <ChatSidebar boardId={boardId} open={chatOpen} onBoardChange={setBoard} />
     </div>
   );
 };

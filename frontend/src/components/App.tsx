@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { KanbanBoard } from "@/components/KanbanBoard";
 import { LoginForm } from "@/components/LoginForm";
+import { Workspace } from "@/components/Workspace";
 import { getMe, logout } from "@/lib/api";
 
 export const App = () => {
@@ -21,7 +21,8 @@ export const App = () => {
   }
 
   return (
-    <KanbanBoard
+    <Workspace
+      username={username}
       onLogout={async () => {
         await logout();
         setUsername(null);

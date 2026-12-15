@@ -20,17 +20,22 @@ def client():
 
 @pytest.fixture
 def signed_in(client):
-    client.post("/api/login", json={"username": "user", "password": "password"})
+    client.post("/api/login", json={"username": db.DEMO_USERNAME, "password": db.DEMO_PASSWORD})
     return client
 
 
 @pytest.fixture
-def other_user():
+def board_id(signed_in) -> str:
+    return signed_in.get("/api/boards").json()[0]["id"]
+
+
+@pytest.fixture
+def other_user(client):
     with db.connect() as conn:
-        db.ensure_user(conn, "other")
-        board_id = db.get_board_id(conn, "other")
+        user = db.create_user(conn, "other", "other-password")
+        board = conn.execute("SELECT id FROM boards WHERE user_id = ?", (user.id,)).fetchone()["id"]
         column_id = conn.execute(
-            "SELECT id FROM columns WHERE board_id = ? ORDER BY position", (board_id,)
+            "SELECT id FROM columns WHERE board_id = ? ORDER BY position", (board,)
         ).fetchone()["id"]
-        card_id = db.create_card(conn, board_id, column_id, "Private", "")
-    return f"col-{column_id}", f"card-{card_id}"
+        card_id = db.create_card(conn, board, column_id, db.CardFields("Private"))
+    return f"board-{board}", f"col-{column_id}", f"card-{card_id}"
