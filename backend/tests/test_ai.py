@@ -6,9 +6,9 @@ live = pytest.mark.skipif(not os.environ.get("OPENROUTER_API_KEY"), reason="OPEN
 
 
 @live
-def test_chat_creates_card(signed_in):
+def test_chat_creates_card(signed_in, board_id):
     response = signed_in.post(
-        "/api/chat", json={"message": "Add a card titled 'Write release notes' to the Backlog column."}
+        f"/api/boards/{board_id}/chat", json={"message": "Add a card titled 'Write release notes' to the Backlog column."}
     )
     assert response.status_code == 200
     board = response.json()["board"]

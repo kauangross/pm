@@ -1,28 +1,47 @@
 import os
+import secrets
 import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
+from typing import NamedTuple
 
 from fastapi import HTTPException
+
+from app.security import hash_password
 
 DB_PATH = Path(os.environ.get("DB_PATH", "data/pm.db"))
 
 DEFAULT_COLUMNS = ["Backlog", "Discovery", "In Progress", "Review", "Done"]
+DEFAULT_BOARD_TITLE = "My board"
+DEMO_USERNAME = "user"
+DEMO_PASSWORD = "password"
+SESSION_DAYS = 30
+SCHEMA_VERSION = 1
+
+BOARDS_TABLE = """
+CREATE TABLE IF NOT EXISTS {name} (
+    id         INTEGER PRIMARY KEY,
+    user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    title      TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+"""
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS users (
-    id         INTEGER PRIMARY KEY,
-    username   TEXT NOT NULL UNIQUE,
-    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    id            INTEGER PRIMARY KEY,
+    username      TEXT NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL,
+    created_at    TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE TABLE IF NOT EXISTS boards (
-    id         INTEGER PRIMARY KEY,
-    user_id    INTEGER NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
-    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+CREATE TABLE IF NOT EXISTS sessions (
+    token      TEXT PRIMARY KEY,
+    user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    expires_at TEXT NOT NULL
 );
-
+""" + BOARDS_TABLE.format(name="boards") + """
 CREATE TABLE IF NOT EXISTS columns (
     id       INTEGER PRIMARY KEY,
     board_id INTEGER NOT NULL REFERENCES boards(id) ON DELETE CASCADE,
@@ -40,10 +59,42 @@ CREATE TABLE IF NOT EXISTS cards (
 """
 
 
+class User(NamedTuple):
+    id: int
+    username: str
+
+
+def _migrate_from_v0(conn: sqlite3.Connection) -> None:
+    conn.execute("ALTER TABLE users ADD COLUMN password_hash TEXT NOT NULL DEFAULT ''")
+    conn.execute("UPDATE users SET password_hash = ?", (hash_password(DEMO_PASSWORD),))
+    conn.execute(BOARDS_TABLE.format(name="boards_v1"))
+    conn.execute(
+        "INSERT INTO boards_v1 (id, user_id, title, created_at) SELECT id, user_id, ?, created_at FROM boards",
+        (DEFAULT_BOARD_TITLE,),
+    )
+    conn.execute("DROP TABLE boards")
+    conn.execute("ALTER TABLE boards_v1 RENAME TO boards")
+
+
 def init_db() -> None:
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    with connect() as conn:
+    conn = sqlite3.connect(DB_PATH, autocommit=True)
+    conn.row_factory = sqlite3.Row
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        (version,) = conn.execute("PRAGMA user_version").fetchone()
+        has_tables = conn.execute("SELECT 1 FROM sqlite_master WHERE name = 'users'").fetchone()
+        if version == 0 and has_tables:
+            _migrate_from_v0(conn)
         conn.executescript(SCHEMA)
+        conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
+        create_user(conn, DEMO_USERNAME, DEMO_PASSWORD)
+        conn.execute("COMMIT")
+    except BaseException:
+        conn.execute("ROLLBACK")
+        raise
+    finally:
+        conn.close()
 
 
 @contextmanager
@@ -74,24 +125,103 @@ def parse_id(value: str, prefix: str) -> int:
     return int(number)
 
 
-def ensure_user(conn: sqlite3.Connection, username: str) -> None:
-    inserted = conn.execute(
-        "INSERT INTO users (username) VALUES (?) ON CONFLICT (username) DO NOTHING", (username,)
+def create_user(conn: sqlite3.Connection, username: str, password: str) -> User | None:
+    row = conn.execute(
+        "INSERT INTO users (username, password_hash) VALUES (?, ?) ON CONFLICT (username) DO NOTHING RETURNING id",
+        (username, hash_password(password)),
+    ).fetchone()
+    if row is None:
+        return None
+    create_board(conn, row["id"], DEFAULT_BOARD_TITLE)
+    return User(row["id"], username)
+
+
+def find_user(conn: sqlite3.Connection, username: str) -> sqlite3.Row | None:
+    return conn.execute(
+        "SELECT id, username, password_hash FROM users WHERE username = ?", (username,)
+    ).fetchone()
+
+
+def create_session(conn: sqlite3.Connection, user_id: int) -> str:
+    token = secrets.token_urlsafe(32)
+    conn.execute(
+        "INSERT INTO sessions (token, user_id, expires_at) VALUES (?, ?, datetime('now', ?))",
+        (token, user_id, f"+{SESSION_DAYS} days"),
     )
-    if inserted.rowcount == 0:
-        return
-    user_id = inserted.lastrowid
-    board_id = conn.execute("INSERT INTO boards (user_id) VALUES (?)", (user_id,)).lastrowid
+    return token
+
+
+def session_user(conn: sqlite3.Connection, token: str) -> User | None:
+    row = conn.execute(
+        """SELECT users.id, users.username FROM sessions JOIN users ON users.id = sessions.user_id
+           WHERE token = ? AND expires_at > datetime('now')""",
+        (token,),
+    ).fetchone()
+    return User(row["id"], row["username"]) if row else None
+
+
+def delete_session(conn: sqlite3.Connection, token: str) -> None:
+    conn.execute("DELETE FROM sessions WHERE token = ?", (token,))
+
+
+def list_boards(conn: sqlite3.Connection, user_id: int) -> list[dict]:
+    rows = conn.execute(
+        "SELECT id, title FROM boards WHERE user_id = ? ORDER BY id", (user_id,)
+    ).fetchall()
+    return [{"id": f"board-{row['id']}", "title": row["title"]} for row in rows]
+
+
+def create_board(
+    conn: sqlite3.Connection, user_id: int, title: str, columns: list[str] = DEFAULT_COLUMNS
+) -> int:
+    board_id = conn.execute(
+        "INSERT INTO boards (user_id, title) VALUES (?, ?)", (user_id, title)
+    ).lastrowid
     conn.executemany(
         "INSERT INTO columns (board_id, title, position) VALUES (?, ?, ?)",
-        [(board_id, title, position) for position, title in enumerate(DEFAULT_COLUMNS)],
+        [(board_id, column, position) for position, column in enumerate(columns)],
     )
+    return board_id
 
 
-def get_board_id(conn: sqlite3.Connection, username: str) -> int:
+def check_board(conn: sqlite3.Connection, user_id: int, board_id: int) -> int:
+    if not conn.execute(
+        "SELECT 1 FROM boards WHERE id = ? AND user_id = ?", (board_id, user_id)
+    ).fetchone():
+        raise not_found()
+    return board_id
+
+
+def rename_board(conn: sqlite3.Connection, user_id: int, board_id: int, title: str) -> None:
+    check_board(conn, user_id, board_id)
+    conn.execute("UPDATE boards SET title = ? WHERE id = ?", (title, board_id))
+
+
+def delete_board(conn: sqlite3.Connection, user_id: int, board_id: int) -> None:
+    check_board(conn, user_id, board_id)
+    (count,) = conn.execute("SELECT COUNT(*) FROM boards WHERE user_id = ?", (user_id,)).fetchone()
+    if count == 1:
+        raise HTTPException(status_code=409, detail="A user keeps at least one board")
+    conn.execute("DELETE FROM boards WHERE id = ?", (board_id,))
+
+
+def column_board(conn: sqlite3.Connection, user_id: int, column_id: int) -> int:
     row = conn.execute(
-        "SELECT boards.id FROM boards JOIN users ON users.id = boards.user_id WHERE username = ?",
-        (username,),
+        """SELECT boards.id FROM columns JOIN boards ON boards.id = columns.board_id
+           WHERE columns.id = ? AND boards.user_id = ?""",
+        (column_id, user_id),
+    ).fetchone()
+    if row is None:
+        raise not_found()
+    return row["id"]
+
+
+def card_board(conn: sqlite3.Connection, user_id: int, card_id: int) -> int:
+    row = conn.execute(
+        """SELECT boards.id FROM cards JOIN columns ON columns.id = cards.column_id
+           JOIN boards ON boards.id = columns.board_id
+           WHERE cards.id = ? AND boards.user_id = ?""",
+        (card_id, user_id),
     ).fetchone()
     if row is None:
         raise not_found()
@@ -99,6 +229,7 @@ def get_board_id(conn: sqlite3.Connection, username: str) -> int:
 
 
 def get_board(conn: sqlite3.Connection, board_id: int) -> dict:
+    (title,) = conn.execute("SELECT title FROM boards WHERE id = ?", (board_id,)).fetchone()
     columns = conn.execute(
         "SELECT id, title FROM columns WHERE board_id = ? ORDER BY position", (board_id,)
     ).fetchall()
@@ -109,6 +240,8 @@ def get_board(conn: sqlite3.Connection, board_id: int) -> dict:
         (board_id,),
     ).fetchall()
     return {
+        "id": f"board-{board_id}",
+        "title": title,
         "columns": [
             {
                 "id": f"col-{column['id']}",
@@ -126,8 +259,6 @@ def get_board(conn: sqlite3.Connection, board_id: int) -> dict:
             for card in cards
         },
     }
-
-
 def _check_column(conn: sqlite3.Connection, board_id: int, column_id: int) -> None:
     if not conn.execute(
         "SELECT 1 FROM columns WHERE id = ? AND board_id = ?", (column_id, board_id)

@@ -33,15 +33,15 @@ def operations(*items: dict) -> ai.ChatResult:
     return ai.ChatResult.model_validate({"reply": "Done", "operations": list(items)})
 
 
-def setup_board(client) -> tuple[list[str], list[str]]:
-    columns = [column["id"] for column in client.get("/api/board").json()["columns"]]
+def setup_board(client, board_id) -> tuple[list[str], list[str]]:
+    columns = [column["id"] for column in client.get(f"/api/boards/{board_id}").json()["columns"]]
     for title in ["A", "B", "C"]:
         board = client.post("/api/cards", json={"column_id": columns[0], "title": title}).json()
     return columns, board["columns"][0]["cardIds"]
 
 
-def test_applies_all_operation_types(signed_in, model):
-    columns, (a, b, c) = setup_board(signed_in)
+def test_applies_all_operation_types(signed_in, board_id, model):
+    columns, (a, b, c) = setup_board(signed_in, board_id)
     model.result = operations(
         {"type": "create_card", "column_id": columns[1], "title": "New", "details": "Made by AI"},
         {"type": "update_card", "card_id": a, "title": "A2", "details": "Edited"},
@@ -49,7 +49,7 @@ def test_applies_all_operation_types(signed_in, model):
         {"type": "delete_card", "card_id": c},
     )
 
-    response = signed_in.post("/api/chat", json={"message": "Change things"})
+    response = signed_in.post(f"/api/boards/{board_id}/chat", json={"message": "Change things"})
     assert response.status_code == 200
     body = response.json()
     assert body["reply"] == "Done"
@@ -61,18 +61,18 @@ def test_applies_all_operation_types(signed_in, model):
     assert first == b
     assert board["cards"][new]["title"] == "New"
     assert c not in board["cards"]
-    assert signed_in.get("/api/board").json() == board
+    assert signed_in.get(f"/api/boards/{board_id}").json() == board
 
 
-def test_sends_board_and_history_to_model(signed_in, model):
-    setup_board(signed_in)
-    before = signed_in.get("/api/board").json()
+def test_sends_board_and_history_to_model(signed_in, board_id, model):
+    setup_board(signed_in, board_id)
+    before = signed_in.get(f"/api/boards/{board_id}").json()
     history = [
         {"role": "user", "content": "Hi"},
         {"role": "assistant", "content": "Hello"},
     ]
 
-    response = signed_in.post("/api/chat", json={"message": "What is on my board?", "history": history})
+    response = signed_in.post(f"/api/boards/{board_id}/chat", json={"message": "What is on my board?", "history": history})
     assert response.json() == {"reply": "Done", "board": before}
 
     (request,) = model.requests
@@ -84,19 +84,29 @@ def test_sends_board_and_history_to_model(signed_in, model):
     assert request["response_format"] is ai.ChatResult
 
 
-@pytest.mark.parametrize("bad_card", ["other_card", "card-999", "not-an-id"])
-def test_bad_id_applies_nothing(signed_in, model, other_user, bad_card):
-    columns, (a, _, _) = setup_board(signed_in)
-    before = signed_in.get("/api/board").json()
-    card_id = other_user[1] if bad_card == "other_card" else bad_card
+def card_on_second_board(client) -> str:
+    second = client.post("/api/boards", json={"title": "Second"}).json()[1]["id"]
+    column = client.get(f"/api/boards/{second}").json()["columns"][0]["id"]
+    board = client.post("/api/cards", json={"column_id": column, "title": "Elsewhere"}).json()
+    return board["columns"][0]["cardIds"][0]
+
+
+@pytest.mark.parametrize("bad_card", ["other_user", "own_other_board", "card-999", "not-an-id"])
+def test_bad_id_applies_nothing(signed_in, board_id, model, other_user, bad_card):
+    columns, (a, _, _) = setup_board(signed_in, board_id)
+    card_id = {
+        "other_user": other_user[2],
+        "own_other_board": card_on_second_board(signed_in),
+    }.get(bad_card, bad_card)
+    before = signed_in.get(f"/api/boards/{board_id}").json()
     model.result = operations(
         {"type": "create_card", "column_id": columns[0], "title": "New", "details": ""},
         {"type": "update_card", "card_id": a, "title": "A2", "details": ""},
         {"type": "delete_card", "card_id": card_id},
     )
 
-    assert signed_in.post("/api/chat", json={"message": "Go"}).status_code == 404
-    assert signed_in.get("/api/board").json() == before
+    assert signed_in.post(f"/api/boards/{board_id}/chat", json={"message": "Go"}).status_code == 404
+    assert signed_in.get(f"/api/boards/{board_id}").json() == before
 
 
 def invalid_reply_error(reply: str):
@@ -117,15 +127,15 @@ EMPTY_TITLE = {"type": "create_card", "column_id": "col-1", "title": "", "detail
         invalid_reply_error(json.dumps({"reply": "Hi", "operations": [EMPTY_TITLE]})),
     ],
 )
-def test_model_failure_returns_502(signed_in, model, error):
+def test_model_failure_returns_502(signed_in, board_id, model, error):
     model.error = error
-    response = signed_in.post("/api/chat", json={"message": "Hi"})
+    response = signed_in.post(f"/api/boards/{board_id}/chat", json={"message": "Hi"})
     assert response.status_code == 502
 
 
-def test_model_without_result_returns_502(signed_in, model):
+def test_model_without_result_returns_502(signed_in, board_id, model):
     model.result = None
-    response = signed_in.post("/api/chat", json={"message": "Hi"})
+    response = signed_in.post(f"/api/boards/{board_id}/chat", json={"message": "Hi"})
     assert response.status_code == 502
 
 
@@ -133,7 +143,7 @@ def test_model_without_result_returns_502(signed_in, model):
     ("message", "history_length", "status"),
     [("x" * 4000, 20, 200), ("x" * 4001, 0, 422), ("Hi", 21, 422)],
 )
-def test_limits_message_and_history(signed_in, model, message, history_length, status):
+def test_limits_message_and_history(signed_in, board_id, model, message, history_length, status):
     history = [{"role": "user", "content": "Earlier"}] * history_length
-    response = signed_in.post("/api/chat", json={"message": message, "history": history})
+    response = signed_in.post(f"/api/boards/{board_id}/chat", json={"message": message, "history": history})
     assert response.status_code == status

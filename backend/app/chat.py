@@ -40,11 +40,11 @@ def apply(conn: sqlite3.Connection, board_id: int, operation: ai.Operation) -> N
             db.delete_card(conn, board_id, db.parse_id(operation.card_id, "card"))
 
 
-@router.post("/chat")
-def chat(body: ChatRequest, username: Annotated[str, Depends(current_user)]):
+@router.post("/boards/{board_id}/chat")
+def chat(board_id: str, body: ChatRequest, user: Annotated[db.User, Depends(current_user)]):
     with db.connect() as conn:
-        board_id = db.get_board_id(conn, username)
-        board = db.get_board(conn, board_id)
+        number = db.check_board(conn, user.id, db.parse_id(board_id, "board"))
+        board = db.get_board(conn, number)
 
     history = [message.model_dump() for message in body.history]
     try:
@@ -54,5 +54,5 @@ def chat(body: ChatRequest, username: Annotated[str, Depends(current_user)]):
 
     with db.connect() as conn:
         for operation in result.operations:
-            apply(conn, board_id, operation)
-        return {"reply": result.reply, "board": db.get_board(conn, board_id)}
+            apply(conn, number, operation)
+        return {"reply": result.reply, "board": db.get_board(conn, number)}
