@@ -13,15 +13,14 @@ scripts/start.sh     # builds the pm-app image, runs it with the pm-data volume
 scripts/stop.sh
 ```
 
-Backend tests. uv is not installed on this machine, so run them in a uv container from the project root:
+Backend tests (from `backend/`; `uv sync` creates `backend/.venv`, which the editor also uses):
 
 ```bash
-docker run --rm -v "$PWD/backend:/app" -w /app --env-file .env -e UV_PROJECT_ENVIRONMENT=/tmp/venv \
-  ghcr.io/astral-sh/uv:python3.15-trixie-slim uv run pytest --cov=app
-# single test: replace the last part with e.g. uv run pytest tests/test_board.py::test_name
+uv run pytest --cov=app
+uv run pytest tests/test_board.py::test_name     # single test
 ```
 
-With uv installed: `cd backend && uv run pytest --cov=app`. Live OpenRouter tests in `tests/test_ai.py` are skipped when `OPENROUTER_API_KEY` is not set (drop `--env-file .env` to skip them).
+Live OpenRouter tests in `tests/test_ai.py` are skipped when `OPENROUTER_API_KEY` is not set; to run them, export the key from `.env` first. Without uv, run the tests in a container (command in `backend/AGENTS.md`).
 
 Frontend (from `frontend/`):
 
