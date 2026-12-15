@@ -1,4 +1,4 @@
-import type { BoardData } from "@/lib/kanban";
+import type { BoardData, BoardSummary } from "@/lib/kanban";
 
 const send = (path: string, method = "GET", body?: unknown) =>
   fetch(path, {
@@ -31,11 +31,32 @@ export const getMe = async (): Promise<string | null> => {
 export const login = async (username: string, password: string) =>
   (await send("/api/login", "POST", { username, password })).ok;
 
+export const register = async (username: string, password: string): Promise<string | null> => {
+  const response = await send("/api/register", "POST", { username, password });
+  if (response.ok) {
+    return null;
+  }
+  return response.status === 409
+    ? "That username is taken"
+    : "Use 3 to 32 letters, numbers, dots, dashes or underscores, and a password of at least 8 characters";
+};
+
 export const logout = async () => {
   await send("/api/logout", "POST");
 };
 
-export const getBoard = () => request("/api/board");
+export const listBoards = () => request<BoardSummary[]>("/api/boards");
+
+export const createBoard = (title: string) =>
+  request<BoardSummary[]>("/api/boards", "POST", { title });
+
+export const renameBoard = (boardId: string, title: string) =>
+  request<BoardSummary[]>(`/api/boards/${boardId}`, "PATCH", { title });
+
+export const deleteBoard = (boardId: string) =>
+  request<BoardSummary[]>(`/api/boards/${boardId}`, "DELETE");
+
+export const getBoard = (boardId: string) => request(`/api/boards/${boardId}`);
 
 export const renameColumn = (columnId: string, title: string) =>
   request(`/api/columns/${columnId}`, "PATCH", { title });
@@ -52,8 +73,8 @@ export const moveCard = (cardId: string, columnId: string, position: number) =>
 export const deleteCard = (cardId: string) =>
   request(`/api/cards/${cardId}`, "DELETE");
 
-export const chat = (message: string, history: ChatMessage[]) =>
-  request<{ reply: string; board: BoardData }>("/api/chat", "POST", {
+export const chat = (boardId: string, message: string, history: ChatMessage[]) =>
+  request<{ reply: string; board: BoardData }>(`/api/boards/${boardId}/chat`, "POST", {
     message,
     history: history.slice(-MAX_HISTORY),
   });

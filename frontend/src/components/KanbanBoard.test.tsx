@@ -6,7 +6,7 @@ import { mockBoardResponses, sentRequests, testBoard } from "@/test/api";
 
 const renderBoard = async (...responses: BoardData[]) => {
   const fetchMock = mockBoardResponses(testBoard, ...responses);
-  render(<KanbanBoard onLogout={() => {}} />);
+  render(<KanbanBoard boardId="board-1" onRename={() => {}} />);
   await screen.findByText("Align roadmap");
   return fetchMock;
 };
@@ -56,6 +56,7 @@ describe("KanbanBoard", () => {
 
   it("adds a card", async () => {
     const withCard: BoardData = {
+      ...testBoard,
       columns: [testBoard.columns[0], { ...testBoard.columns[1], cardIds: ["card-3"] }],
       cards: { ...testBoard.cards, "card-3": { id: "card-3", title: "New card", details: "Notes" } },
     };
@@ -117,6 +118,7 @@ describe("KanbanBoard", () => {
 
   it("deletes a card", async () => {
     const withoutCard = {
+      ...testBoard,
       columns: [{ ...testBoard.columns[0], cardIds: ["card-2"] }, testBoard.columns[1]],
       cards: { "card-2": testBoard.cards["card-2"] },
     };
@@ -133,13 +135,13 @@ describe("KanbanBoard", () => {
     const fetchMock = mockBoardResponses(testBoard);
     fetchMock.mockResolvedValueOnce(new Response(null, { status: 500 }));
     fetchMock.mockResolvedValueOnce(Response.json(testBoard));
-    render(<KanbanBoard onLogout={() => {}} />);
+    render(<KanbanBoard boardId="board-1" onRename={() => {}} />);
     await screen.findByText("Align roadmap");
 
     await userEvent.click(within(card("card-1")).getByRole("button", { name: /delete/i }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(/could not save/i);
-    expect(sentRequests(fetchMock).at(-1)).toEqual(["GET", "/api/board", undefined]);
+    expect(sentRequests(fetchMock).at(-1)).toEqual(["GET", "/api/boards/board-1", undefined]);
     expect(within(column("col-1")).getByText("Align roadmap")).toBeInTheDocument();
   });
 
@@ -147,7 +149,7 @@ describe("KanbanBoard", () => {
     const fetchMock = mockBoardResponses(testBoard);
     fetchMock.mockResolvedValueOnce(new Response(null, { status: 500 }));
     fetchMock.mockResolvedValueOnce(Response.json(testBoard));
-    render(<KanbanBoard onLogout={() => {}} />);
+    render(<KanbanBoard boardId="board-1" onRename={() => {}} />);
     await screen.findByText("Align roadmap");
 
     const input = within(column("col-1")).getByLabelText("Column title");

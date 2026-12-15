@@ -1,6 +1,8 @@
 import type { BoardData } from "@/lib/kanban";
 
 export const testBoard: BoardData = {
+  id: "board-1",
+  title: "Roadmap",
   columns: [
     { id: "col-1", title: "Backlog", cardIds: ["card-1", "card-2"] },
     { id: "col-2", title: "Done", cardIds: [] },
@@ -11,10 +13,12 @@ export const testBoard: BoardData = {
   },
 };
 
-export const mockBoardResponses = (...boards: BoardData[]) => {
+export const summaryOf = ({ id, title }: BoardData) => ({ id, title });
+
+export const mockBoardResponses = (...bodies: unknown[]) => {
   const fetchMock = vi.fn();
-  for (const board of boards) {
-    fetchMock.mockResolvedValueOnce(Response.json(board));
+  for (const body of bodies) {
+    fetchMock.mockResolvedValueOnce(Response.json(body));
   }
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;

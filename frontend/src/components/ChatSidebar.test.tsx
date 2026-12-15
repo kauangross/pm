@@ -14,7 +14,7 @@ const movedBoard: BoardData = {
 
 const renderBoard = async () => {
   const fetchMock = mockBoardResponses(testBoard);
-  render(<KanbanBoard onLogout={() => {}} />);
+  render(<KanbanBoard boardId="board-1" onRename={() => {}} />);
   await screen.findByText("Align roadmap");
   return fetchMock;
 };
@@ -40,7 +40,7 @@ describe("ChatSidebar", () => {
     expect(within(screen.getByTestId("column-col-2")).getByText("Align roadmap")).toBeInTheDocument();
     expect(sentRequests(fetchMock).at(-1)).toEqual([
       "POST",
-      "/api/chat",
+      "/api/boards/board-1/chat",
       { message: "Move Align roadmap to Done", history: [] },
     ]);
 

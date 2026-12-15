@@ -77,13 +77,17 @@ test("moves a card with the keyboard", async ({ page }) => {
 
   const card = source.locator("article", { hasText: "Keyboard card" });
   const cardId = (await card.getAttribute("data-testid"))!.replace(/^card-/, "");
+  const targetIds = await target
+    .locator("article")
+    .evaluateAll((cards) => cards.map((card) => card.getAttribute("data-testid")!.replace(/^card-/, "")));
+  const overTarget = new RegExp(`over droppable area (${["col-3", ...targetIds].join("|")})\\.`);
   const announcement = page.getByRole("status");
   await card.focus();
   await page.keyboard.press("Space");
   await expect(announcement).toContainText(`over droppable area ${cardId}.`);
   await expect(async () => {
     await page.keyboard.press("ArrowRight");
-    await expect(announcement).not.toContainText(`over droppable area ${cardId}.`, { timeout: 1000 });
+    await expect(announcement).toHaveText(overTarget, { timeout: 1000 });
   }).toPass();
   await page.keyboard.press("Space");
   await expect(target.getByText("Keyboard card")).toBeVisible();
