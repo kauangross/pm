@@ -14,7 +14,7 @@ const movedBoard: BoardData = {
 
 const renderBoard = async () => {
   const fetchMock = mockBoardResponses(testBoard);
-  render(<KanbanBoard boardId="board-1" onRename={() => {}} />);
+  render(<KanbanBoard boardId="board-1" onRename={async () => true} />);
   await screen.findByText("Align roadmap");
   return fetchMock;
 };

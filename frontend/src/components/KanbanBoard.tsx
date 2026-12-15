@@ -35,7 +35,7 @@ const collisionDetection: CollisionDetection = (args) => {
 
 type KanbanBoardProps = {
   boardId: string;
-  onRename: (title: string) => void;
+  onRename: (title: string) => Promise<boolean>;
 };
 
 export const KanbanBoard = ({ boardId, onRename }: KanbanBoardProps) => {
@@ -100,11 +100,15 @@ export const KanbanBoard = ({ boardId, onRename }: KanbanBoardProps) => {
             <div className="mb-8 flex animate-rise items-start justify-between gap-4">
               <div className="min-w-0 flex-1">
                 <EditableTitle
+                  key={reloads}
                   value={board.title}
                   label="Board title"
-                  onSave={(title) => {
-                    setBoard({ ...board, title });
-                    onRename(title);
+                  onSave={async (title) => {
+                    if (await onRename(title)) {
+                      setBoard((current) => current && { ...current, title });
+                    } else {
+                      setReloads((count) => count + 1);
+                    }
                   }}
                   className="-ml-2 w-full text-4xl font-semibold"
                 />

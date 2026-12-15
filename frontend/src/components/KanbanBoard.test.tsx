@@ -6,7 +6,7 @@ import { mockBoardResponses, sentRequests, testBoard } from "@/test/api";
 
 const renderBoard = async (...responses: BoardData[]) => {
   const fetchMock = mockBoardResponses(testBoard, ...responses);
-  render(<KanbanBoard boardId="board-1" onRename={() => {}} />);
+  render(<KanbanBoard boardId="board-1" onRename={async () => true} />);
   await screen.findByText("Align roadmap");
   return fetchMock;
 };
@@ -144,7 +144,7 @@ describe("KanbanBoard", () => {
       cards: { ...testBoard.cards, "card-1": { ...testBoard.cards["card-1"], priority: "low" as const, dueDate: "2099-03-01" } },
     };
     const fetchMock = mockBoardResponses(planned, planned);
-    render(<KanbanBoard boardId="board-1" onRename={() => {}} />);
+    render(<KanbanBoard boardId="board-1" onRename={async () => true} />);
     await screen.findByText("Align roadmap");
 
     await userEvent.click(within(card("card-1")).getByRole("button", { name: /edit/i }));
@@ -163,7 +163,7 @@ describe("KanbanBoard", () => {
       ...testBoard,
       cards: { ...testBoard.cards, "card-2": { ...testBoard.cards["card-2"], dueDate } },
     });
-    render(<KanbanBoard boardId="board-1" onRename={() => {}} />);
+    render(<KanbanBoard boardId="board-1" onRename={async () => true} />);
     expect(await within(await screen.findByTestId("card-card-2")).findByText(label)).toBeInTheDocument();
   });
 
@@ -190,6 +190,16 @@ describe("KanbanBoard", () => {
     expect(await within(column("col-1")).findByRole("button", { name: "2 cards, set WIP limit" })).toHaveTextContent("2");
   });
 
+  it.each(["0", "100", "2.5"])("does not save a WIP limit of %s", async (value) => {
+    const fetchMock = await renderBoard();
+
+    await userEvent.click(within(column("col-1")).getByRole("button", { name: /set WIP limit/ }));
+    await userEvent.type(within(column("col-1")).getByLabelText("WIP limit"), `${value}{Enter}`);
+
+    expect(within(column("col-1")).queryByLabelText("WIP limit")).not.toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it("leaves the WIP limit unchanged on Escape or the same value", async () => {
     const fetchMock = await renderBoard();
 
@@ -206,7 +216,7 @@ describe("KanbanBoard", () => {
     const fetchMock = mockBoardResponses(testBoard);
     fetchMock.mockResolvedValueOnce(new Response(null, { status: 500 }));
     fetchMock.mockResolvedValueOnce(Response.json(testBoard));
-    render(<KanbanBoard boardId="board-1" onRename={() => {}} />);
+    render(<KanbanBoard boardId="board-1" onRename={async () => true} />);
     await screen.findByText("Align roadmap");
 
     await userEvent.click(within(card("card-1")).getByRole("button", { name: /delete/i }));
@@ -220,7 +230,7 @@ describe("KanbanBoard", () => {
     const fetchMock = mockBoardResponses(testBoard);
     fetchMock.mockResolvedValueOnce(new Response(null, { status: 500 }));
     fetchMock.mockResolvedValueOnce(Response.json(testBoard));
-    render(<KanbanBoard boardId="board-1" onRename={() => {}} />);
+    render(<KanbanBoard boardId="board-1" onRename={async () => true} />);
     await screen.findByText("Align roadmap");
 
     const input = within(column("col-1")).getByLabelText("Column title");

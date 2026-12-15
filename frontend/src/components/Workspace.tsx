@@ -232,7 +232,7 @@ export const Workspace = ({ username, onLogout }: WorkspaceProps) => {
           <KanbanBoard
             key={boardId}
             boardId={boardId}
-            onRename={(title) => update(api.renameBoard(boardId, title))}
+            onRename={async (title) => (await update(api.renameBoard(boardId, title))) !== null}
           />
         )}
       </div>

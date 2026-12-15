@@ -79,6 +79,20 @@ describe("Workspace", () => {
     expect(await within(nav()).findByRole("button", { name: "Q3 roadmap" })).toBeInTheDocument();
   });
 
+  it("puts back the saved board title when renaming fails", async () => {
+    const fetchMock = await renderWorkspace(testBoard);
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 500 }));
+
+    const title = screen.getByLabelText("Board title");
+    await userEvent.clear(title);
+    await userEvent.type(title, "Lost title");
+    await userEvent.tab();
+
+    expect(await within(nav()).findByRole("alert")).toHaveTextContent("Could not update your boards.");
+    expect(screen.getByLabelText("Board title")).toHaveValue("Roadmap");
+    expect(within(nav()).getByRole("button", { name: "Roadmap" })).toBeInTheDocument();
+  });
+
   it("deletes a board after confirming, and keeps it when cancelled", async () => {
     const fetchMock = await renderWorkspace(testBoard, sideBoard);
     const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);

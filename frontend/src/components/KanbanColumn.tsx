@@ -30,10 +30,10 @@ export const KanbanColumn = ({
   const [editingLimit, setEditingLimit] = useState(false);
   const overLimit = column.wipLimit !== null && cards.length > column.wipLimit;
 
-  const saveLimit = (value: string) => {
+  const saveLimit = (input: HTMLInputElement) => {
     setEditingLimit(false);
-    const wipLimit = value ? Number(value) : null;
-    if (wipLimit !== column.wipLimit) {
+    const wipLimit = input.value ? Number(input.value) : null;
+    if (input.checkValidity() && wipLimit !== column.wipLimit) {
       onUpdate(column.title, wipLimit);
     }
   };
@@ -64,7 +64,7 @@ export const KanbanColumn = ({
             defaultValue={column.wipLimit ?? ""}
             placeholder="None"
             aria-label="WIP limit"
-            onBlur={(event) => saveLimit(event.target.value)}
+            onBlur={(event) => saveLimit(event.target)}
             onKeyDown={(event) => {
               if (event.key === "Enter") {
                 event.currentTarget.blur();
