@@ -121,5 +121,6 @@ In suggested order:
 - [x] 6. Stale responses: accepted for the MVP, see the decision under finding 6
 - [x] 10. Cap chat history (Low)
 - [ ] 12. Update frontend dependencies, minor versions first (Low)
-- [ ] 13, 14. Pin the uv image, non-root user, `.dockerignore`, small cleanups (Low)
+- [x] 13. Pin the uv image, non-root user, `.dockerignore` (Low)
+- [ ] 14. Small cleanups: `ai.complete()` done; `frontend/README.md` still mentions `npm run dev` (Low)
 - [ ] 11. Session expiry, when real sign in is built (later)

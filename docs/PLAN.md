@@ -268,3 +268,9 @@ Result: backend 36 passed (2 live), 99% coverage; frontend 15 unit tests, 88% co
 
 - [x] The backend rejects a chat `message` over 4000 characters and a `history` over 20 messages (422); `api.chat` sends only the last 20 messages and the chat input has `maxLength`
 - [x] Tests: backend limits (at, and one past, each limit); frontend sends the last 20 messages after 12 rounds
+
+### Fix: Docker image details (code review finding 13)
+
+- [x] uv image pinned to `0.13.15` (the version the image already used); `**/coverage` added to `.dockerignore`
+- [x] The app runs as the non-root user `app` (uid 1000), which owns `/app/data`, so new volumes and the e2e container work as before. The existing `pm-data` volume was owned by root and was given to `app` once (command in `docs/DATABASE.md`)
+- [x] Checked: the process runs as `app` and can take the database write lock on the existing volume; sign in works; 9 e2e tests pass

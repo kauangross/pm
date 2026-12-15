@@ -40,7 +40,7 @@ E2E tests build the image and run a separate `pm-e2e` container on port 8001 wit
 
 ## Architecture
 
-One Docker container: the Dockerfile builds the Next.js static export (`frontend/out`) and copies it into `backend/static`, which FastAPI mounts at `/` after the `/api` routers. Locally and in tests `static/` does not exist (`check_dir=False`).
+One Docker container (uv image pinned, app runs as the non-root user `app`): the Dockerfile builds the Next.js static export (`frontend/out`) and copies it into `backend/static`, which FastAPI mounts at `/` after the `/api` routers. Locally and in tests `static/` does not exist (`check_dir=False`).
 
 Request flow:
 
