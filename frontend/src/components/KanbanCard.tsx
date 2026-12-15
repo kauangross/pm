@@ -11,8 +11,26 @@ type KanbanCardProps = {
   onDelete: (cardId: string) => void;
 };
 
-const actionButtonClass =
-  "rounded-full border border-transparent px-2 py-1 text-xs font-semibold text-[var(--gray-text)] transition hover:border-[var(--stroke)] hover:text-[var(--navy-dark)]";
+const iconButtonClass =
+  "rounded p-1 text-muted transition hover:bg-surface hover:text-navy";
+
+const Icon = ({ path }: { path: string }) => (
+  <svg
+    viewBox="0 0 24 24"
+    className="h-3.5 w-3.5"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={2}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path d={path} />
+  </svg>
+);
+
+const pencilPath = "M17 3a2.8 2.8 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5Z";
+const trashPath = "M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6";
 
 export const KanbanCard = ({ card, onEdit, onDelete }: KanbanCardProps) => {
   const [isEditing, setIsEditing] = useState(false);
@@ -29,9 +47,8 @@ export const KanbanCard = ({ card, onEdit, onDelete }: KanbanCardProps) => {
       ref={setNodeRef}
       style={style}
       className={clsx(
-        "rounded-2xl border border-transparent bg-white px-4 py-4 shadow-[0_12px_24px_rgba(3,33,71,0.08)]",
-        "transition-all duration-150",
-        isDragging && "opacity-60 shadow-[0_18px_32px_rgba(3,33,71,0.16)]"
+        "group relative rounded-md border border-line bg-white p-3 shadow-xs transition-colors hover:border-navy/20",
+        isDragging && "opacity-40"
       )}
       {...(!isEditing && { ...attributes, ...listeners })}
       data-testid={`card-${card.id}`}
@@ -48,34 +65,30 @@ export const KanbanCard = ({ card, onEdit, onDelete }: KanbanCardProps) => {
           onCancel={() => setIsEditing(false)}
         />
       ) : (
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h4 className="font-display text-base font-semibold text-[var(--navy-dark)]">
-              {card.title}
-            </h4>
-            <p className="mt-2 text-sm leading-6 text-[var(--gray-text)]">
-              {card.details}
-            </p>
-          </div>
-          <div className="flex flex-col items-end">
+        <>
+          <h4 className="pr-12 text-sm font-medium text-navy">{card.title}</h4>
+          {card.details && (
+            <p className="mt-1 text-xs leading-5 text-navy/60">{card.details}</p>
+          )}
+          <div className="absolute right-2 top-2 flex rounded-md bg-white opacity-0 transition group-hover:opacity-100 focus-within:opacity-100">
             <button
               type="button"
               onClick={() => setIsEditing(true)}
-              className={actionButtonClass}
+              className={iconButtonClass}
               aria-label={`Edit ${card.title}`}
             >
-              Edit
+              <Icon path={pencilPath} />
             </button>
             <button
               type="button"
               onClick={() => onDelete(card.id)}
-              className={actionButtonClass}
+              className={iconButtonClass}
               aria-label={`Delete ${card.title}`}
             >
-              Remove
+              <Icon path={trashPath} />
             </button>
           </div>
-        </div>
+        </>
       )}
     </article>
   );

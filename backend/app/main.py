@@ -3,9 +3,12 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
+from app import auth
+
 STATIC_DIR = Path(__file__).parent.parent / "static"
 
 app = FastAPI()
+app.include_router(auth.router)
 
 
 @app.get("/api/health")

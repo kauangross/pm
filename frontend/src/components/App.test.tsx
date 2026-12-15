@@ -1,0 +1,55 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { App } from "@/components/App";
+
+// Fake backend: one hardcoded user, session kept in a variable
+const mockBackend = () => {
+  let signedIn = false;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init?: RequestInit) => {
+      if (url === "/api/login") {
+        const { username, password } = JSON.parse(init?.body as string);
+        signedIn = username === "user" && password === "password";
+        return new Response(null, { status: signedIn ? 200 : 401 });
+      }
+      if (url === "/api/logout") {
+        signedIn = false;
+        return new Response(null);
+      }
+      return signedIn
+        ? Response.json({ username: "user" })
+        : new Response(null, { status: 401 });
+    })
+  );
+};
+
+const signIn = async (password: string) => {
+  await userEvent.type(await screen.findByLabelText("Username"), "user");
+  await userEvent.type(screen.getByLabelText("Password"), password);
+  await userEvent.click(screen.getByRole("button", { name: /sign in/i }));
+};
+
+describe("App", () => {
+  beforeEach(mockBackend);
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("shows an error for wrong credentials", async () => {
+    render(<App />);
+    await signIn("wrong");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Invalid username or password"
+    );
+    expect(screen.queryAllByTestId(/column-/)).toHaveLength(0);
+  });
+
+  it("signs in to the board and logs out", async () => {
+    render(<App />);
+    await signIn("password");
+    expect(await screen.findAllByTestId(/column-/)).toHaveLength(5);
+
+    await userEvent.click(screen.getByRole("button", { name: /log out/i }));
+    expect(await screen.findByLabelText("Username")).toBeInTheDocument();
+    expect(screen.queryAllByTestId(/column-/)).toHaveLength(0);
+  });
+});

@@ -13,6 +13,18 @@ Each part ends with tests and success criteria. The agent checks off substeps as
 - AI: OpenRouter, model `openai/gpt-oss-120b`, via the `openai` Python SDK. The AI can create, edit, move and delete cards. It cannot rename or otherwise change columns.
 - Chat history is kept only in the frontend and sent with each request. It is not stored in the database.
 
+## Testing approach
+
+Target: about 80% line coverage of application code (frontend `src/`, backend `app/`), where it can be reached with meaningful tests. Coverage is a check on what we may have missed, not a goal in itself, and it is not enforced as a failing threshold.
+
+- Each test covers a behavior a user or API client relies on, or a real risk: auth, ownership between users, card ordering, data persistence, applying AI operations
+- Test through public interfaces (rendered UI, HTTP routes), not internal details or mocks
+- Prefer one test that walks through a flow over several tests that overlap
+- Use parametrized tests when the same rule applies to many routes (for example, every board route requires sign-in)
+- Do not test trivial code (layout, drag overlay preview, config) or framework behavior
+- If coverage stays below 80%, list the uncovered code and why it is not worth testing, instead of adding filler tests
+- Measured with `npx vitest run --coverage` (scoped to `src/`, excluding test files) and `uv run pytest --cov=app`
+
 ## Part 1: Plan
 
 - [x] Review AGENTS.md and the existing frontend
@@ -59,17 +71,18 @@ Success criteria: http://localhost:8000 shows the Kanban demo from the container
 
 ## Part 4: Fake user sign in
 
-- [ ] Backend: `POST /api/login` (checks `user` / `password`, sets session cookie, 401 otherwise), `POST /api/logout` (clears it), `GET /api/me` (returns username or 401)
-- [ ] Frontend: on load, call `/api/me`; show a login form when not signed in, the board when signed in
-- [ ] Login form shows an error on bad credentials
-- [ ] Log out button in the board header returns to the login form
+- [x] Backend: `POST /api/login` (checks `user` / `password`, sets session cookie, 401 otherwise), `POST /api/logout` (clears it), `GET /api/me` (returns username or 401)
+- [x] Frontend: on load, call `/api/me`; show a login form when not signed in, the board when signed in
+- [x] Login form shows an error on bad credentials
+- [x] Log out button in the board header returns to the login form
+- [x] Coverage setup: scope Vitest coverage to `src/` (excluding test files); add `pytest-cov` to the backend dev dependencies
 
 Tests:
-- Backend: login success sets cookie; wrong credentials return 401; `/api/me` with and without cookie; logout clears the session
-- Unit: login form submits, shows error on failure, renders board on success (fetch mocked)
-- E2E: login fails with wrong password; login succeeds and shows the board; logout returns to the login form; reload keeps the user signed in
+- Backend: session flow (login sets cookie, `/api/me` returns the user, logout, `/api/me` returns 401); wrong credentials return 401 without a cookie
+- Unit (fetch mocked): wrong credentials show an error; correct credentials show the board
+- E2E: wrong password shows an error; sign in, reload stays signed in, log out returns to the login form
 
-Success criteria: the board is only visible after signing in, and logout works.
+Success criteria: the board is only visible after signing in, logout works, and coverage is measured for both frontend and backend.
 
 ## Part 5: Database modeling (user sign-off)
 
@@ -99,13 +112,13 @@ Success criteria: the user approves `docs/DATABASE.md`.
 - [ ] Update `backend/AGENTS.md`
 
 Tests (pytest, temporary database per test):
-- Database file is created when missing
-- New user gets the 5 default columns
-- Each route: happy path, 401 without cookie, 404 for ids that do not exist or belong to another user
-- Move within a column and across columns keeps positions contiguous
-- Delete removes the card and closes the gap in positions
+- Database file and schema are created when missing; a new user gets the 5 default columns
+- Happy path for each route, checking the returned board
+- Parametrized: every board route returns 401 without the session cookie
+- Parametrized: card routes return 404 for a card that belongs to another user (ownership is the real risk; unknown ids follow the same code path)
+- Move within a column and across columns keeps positions contiguous; delete closes the gap
 
-Success criteria: all backend tests pass; board changes persist across container restarts.
+Success criteria: all backend tests pass, backend coverage is about 80% (or gaps explained), and board changes persist across container restarts.
 
 ## Part 7: Frontend + Backend
 
@@ -116,10 +129,12 @@ Success criteria: all backend tests pass; board changes persist across container
 - [ ] Remove `initialData` from the frontend
 
 Tests:
-- Unit: components call the API client and render the returned board (API client mocked)
-- E2E: each action survives a page reload; data survives `scripts/stop.sh` followed by `scripts/start.sh`
+- Update the existing unit tests to mock fetch: the board renders what the API returns, and each action sends the right request and renders the returned board
+- Unit: column rename sends one request on blur, not one per keystroke
+- E2E: one flow that adds, edits, moves and deletes cards and renames a column, then reloads and checks everything persisted
+- Manual: data survives `scripts/stop.sh` followed by `scripts/start.sh`
 
-Success criteria: the board is persistent per user and every existing feature still works.
+Success criteria: the board is persistent per user, every existing feature still works, and frontend coverage is about 80% (or gaps explained).
 
 ## Part 8: AI connectivity
 
@@ -147,14 +162,13 @@ Success criteria: a real response from the model is received inside the containe
 - [ ] Response: `{reply, board}`
 
 Tests (OpenRouter mocked):
-- Each operation type is applied correctly
-- Several operations in one response are all applied
+- One response with all four operation types is applied correctly
 - A reply with no operations leaves the board unchanged
-- An operation that references an unknown id fails the whole request and leaves the board unchanged
+- An operation that references an unknown id or another user's card fails the whole request and leaves the board unchanged
 - The board JSON and history are included in the request sent to the model
 - One live test (skipped without key): asking to create a card results in a new card
 
-Success criteria: chat requests return a reply and correctly change the board.
+Success criteria: chat requests return a reply and correctly change the board; backend coverage stays about 80%.
 
 ## Part 10: AI chat sidebar
 
@@ -165,8 +179,8 @@ Success criteria: chat requests return a reply and correctly change the board.
 - [ ] Error message in the chat when the request fails
 
 Tests:
-- Unit: sending a message renders both messages; the board updates from the response; error state (fetch mocked)
-- E2E (backend chat mocked with Playwright route interception): send a message and see the board change
+- Unit (fetch mocked): sending a message shows the reply and updates the board; history is sent on the next message; a failed request shows an error
+- E2E (chat route mocked with Playwright route interception): send a message and see the board change
 - Manual: real conversation that creates, edits, moves and deletes cards
 
-Success criteria: the user can manage cards through the chat and sees the board update without reloading.
+Success criteria: the user can manage cards through the chat and sees the board update without reloading; frontend coverage stays about 80%.
