@@ -119,7 +119,7 @@ In suggested order:
 - [x] 7. Return 502 for a missing key or a model refusal (Low)
 - [x] 8, 9. Column title sync; handle network errors on load and sign in (Low)
 - [x] 6. Stale responses: accepted for the MVP, see the decision under finding 6
-- [ ] 10. Cap chat history (Low)
+- [x] 10. Cap chat history (Low)
 - [ ] 12. Update frontend dependencies, minor versions first (Low)
 - [ ] 13, 14. Pin the uv image, non-root user, `.dockerignore`, small cleanups (Low)
 - [ ] 11. Session expiry, when real sign in is built (later)

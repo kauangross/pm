@@ -25,7 +25,7 @@ FastAPI app managed with uv (Python 3.15). Runs in Docker on port 8000.
 - `PATCH /api/cards/{id}` - `{title, details?}`
 - `POST /api/cards/{id}/move` - `{column_id, position}`; 0-based position in the target column, clamped to its length
 - `DELETE /api/cards/{id}`
-- `POST /api/chat` - `{message, history?: [{role: "user" | "assistant", content}]}`; returns `{reply, board}`. 404 if an operation from the model uses a bad id (nothing is applied), 502 if the model call fails, returns no result, or its reply does not match the schema
+- `POST /api/chat` - `{message, history?: [{role: "user" | "assistant", content}]}`; returns `{reply, board}`. 422 if `message` is over 4000 characters or `history` has over 20 messages. 404 if an operation from the model uses a bad id (nothing is applied), 502 if the model call fails, returns no result, or its reply does not match the schema
 
 Board routes require the session cookie (401 otherwise), take prefixed ids (`col-3`, `card-12`), return 404 for ids that do not exist or belong to another user, and return the full board: `{columns: [{id, title, cardIds}], cards: {id: {id, title, details}}}`.
 

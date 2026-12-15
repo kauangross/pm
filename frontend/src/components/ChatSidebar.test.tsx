@@ -60,6 +60,20 @@ describe("ChatSidebar", () => {
     expect(within(chat()).getByText("One card.")).toBeInTheDocument();
   });
 
+  it("sends only the last 20 messages of the history", async () => {
+    const fetchMock = await renderBoard();
+    for (let round = 1; round <= 12; round++) {
+      fetchMock.mockResolvedValueOnce(Response.json({ reply: `Reply ${round}`, board: testBoard }));
+      await send(`Message ${round}`);
+      await within(chat()).findByText(`Reply ${round}`);
+    }
+
+    const { history } = sentRequests(fetchMock).at(-1)?.[2];
+    expect(history).toHaveLength(20);
+    expect(history[0]).toEqual({ role: "user", content: "Message 2" });
+    expect(history.at(-1)).toEqual({ role: "assistant", content: "Reply 11" });
+  });
+
   it("shows an error and gives the message back when the request fails", async () => {
     const fetchMock = await renderBoard();
     fetchMock

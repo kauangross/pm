@@ -10,6 +10,9 @@ from app.auth import current_user
 
 router = APIRouter(prefix="/api")
 
+MAX_MESSAGE_LENGTH = 4000
+MAX_HISTORY = 20
+
 
 class Message(BaseModel):
     role: Literal["user", "assistant"]
@@ -17,8 +20,8 @@ class Message(BaseModel):
 
 
 class ChatRequest(BaseModel):
-    message: str = Field(min_length=1)
-    history: list[Message] = []
+    message: str = Field(min_length=1, max_length=MAX_MESSAGE_LENGTH)
+    history: list[Message] = Field(default=[], max_length=MAX_HISTORY)
 
 
 def apply(conn: sqlite3.Connection, board_id: int, operation: ai.Operation) -> None:

@@ -108,6 +108,7 @@ export const ChatSidebar = ({ open, onBoardChange }: ChatSidebarProps) => {
           onChange={(event) => setInput(event.target.value)}
           placeholder="Ask the assistant"
           aria-label="Message"
+          maxLength={api.MAX_MESSAGE_LENGTH}
           className={`${fieldClass} rounded-full`}
         />
         <button
