@@ -120,7 +120,7 @@ In suggested order:
 - [x] 8, 9. Column title sync; handle network errors on load and sign in (Low)
 - [x] 6. Stale responses: accepted for the MVP, see the decision under finding 6
 - [x] 10. Cap chat history (Low)
-- [ ] 12. Update frontend dependencies, minor versions first (Low)
+- [x] 12. Update frontend dependencies: all minors; majors @types/node 26, Vitest 5, jest-dom 8, plugin-react 6, jsdom 31, TypeScript 6.0. Held back: ESLint 10 (plugins in eslint-config-next declare ESLint 9 at most) and TypeScript 7 (typescript-eslint supports below 6.1) (Low)
 - [x] 13. Pin the uv image, non-root user, `.dockerignore` (Low)
 - [x] 14. Small cleanups: `ai.complete()` removed; `frontend/README.md` says to run the app through Docker (Low)
 - [ ] 11. Session expiry, when real sign in is built (later)

@@ -274,3 +274,10 @@ Result: backend 36 passed (2 live), 99% coverage; frontend 15 unit tests, 88% co
 - [x] uv image pinned to `0.13.15` (the version the image already used); `**/coverage` added to `.dockerignore`
 - [x] The app runs as the non-root user `app` (uid 1000), which owns `/app/data`, so new volumes and the e2e container work as before. The existing `pm-data` volume was owned by root and was given to `app` once (command in `docs/DATABASE.md`)
 - [x] Checked: the process runs as `app` and can take the database write lock on the existing volume; sign in works; 9 e2e tests pass
+
+### Update frontend dependencies (code review finding 12)
+
+- [x] All minor and patch updates (Next.js 16.5.2, React 19.3.1, Tailwind CSS 4.3.5, Playwright 1.66), then each major on its own: `@types/node` 26 (the Node version of the Docker build), Vitest 5 with jest-dom 8 (jest-dom 8 requires Vitest 5; the setup and type references now use `@testing-library/jest-dom/vitest`), `@vitejs/plugin-react` 6, jsdom 31, TypeScript 6.0
+- [x] Held back, both because the lint toolchain does not support them yet: ESLint 10 (it works, but `eslint-plugin-import`, `jsx-a11y` and `react` inside `eslint-config-next` declare ESLint 9 at most, so the dependency tree is invalid) and TypeScript 7 (`typescript-eslint` supports TypeScript below 6.1, so the range is `~6.0.3`)
+- [x] Coverage reads 87% instead of 91% for the same code and tests: Vitest 5 measures it differently
+- [x] After each step: lint, type check, unit tests and build; e2e tests after the minor updates and at the end
