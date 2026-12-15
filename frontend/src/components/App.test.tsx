@@ -3,7 +3,6 @@ import userEvent from "@testing-library/user-event";
 import { App } from "@/components/App";
 import { testBoard } from "@/test/api";
 
-// Fake backend: one hardcoded user, session kept in a variable
 const mockBackend = () => {
   let signedIn = false;
   vi.stubGlobal(
@@ -54,4 +53,5 @@ describe("App", () => {
     expect(await screen.findByLabelText("Username")).toBeInTheDocument();
     expect(screen.queryAllByTestId(/column-/)).toHaveLength(0);
   });
+
 });

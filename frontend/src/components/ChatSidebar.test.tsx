@@ -54,7 +54,6 @@ describe("ChatSidebar", () => {
       ],
     });
 
-    // Hiding the chat keeps the conversation
     await userEvent.click(screen.getByRole("button", { name: "Hide chat" }));
     expect(screen.queryByRole("complementary", { name: "AI chat" })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "AI chat" }));
@@ -72,7 +71,6 @@ describe("ChatSidebar", () => {
     expect(within(chat()).getByLabelText("Message")).toHaveValue("Delete everything");
     expect(within(chat()).queryByText("Delete everything")).not.toBeInTheDocument();
 
-    // Retrying sends the message without the failed attempt in the history
     await userEvent.click(within(chat()).getByRole("button", { name: "Send" }));
     await within(chat()).findByText("Done.");
     expect(sentRequests(fetchMock).at(-1)?.[2]).toEqual({ message: "Delete everything", history: [] });

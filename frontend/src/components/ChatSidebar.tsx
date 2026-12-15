@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import clsx from "clsx";
-import { AssistantOrb, inputClass } from "@/components/styles";
+import { AssistantOrb, Icon, fieldClass, solidButtonClass } from "@/components/styles";
 import * as api from "@/lib/api";
 import type { BoardData } from "@/lib/kanban";
 
 type ChatSidebarProps = {
-  // Hidden rather than unmounted when closed, so the conversation is kept
   open: boolean;
   onBoardChange: (board: BoardData) => void;
 };
@@ -17,7 +16,6 @@ export const ChatSidebar = ({ open, onBoardChange }: ChatSidebarProps) => {
   const [error, setError] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
 
-  // Keep the newest message in view
   useEffect(() => {
     if (listRef.current) {
       listRef.current.scrollTop = listRef.current.scrollHeight;
@@ -43,7 +41,6 @@ export const ChatSidebar = ({ open, onBoardChange }: ChatSidebarProps) => {
       ]);
       onBoardChange(board);
     } catch {
-      // Drop the unanswered message and give it back to the input to retry
       setMessages(messages);
       setInput(message);
       setError(true);
@@ -111,26 +108,15 @@ export const ChatSidebar = ({ open, onBoardChange }: ChatSidebarProps) => {
           onChange={(event) => setInput(event.target.value)}
           placeholder="Ask the assistant"
           aria-label="Message"
-          className={inputClass.replace("rounded-xl", "rounded-full")}
+          className={`${fieldClass} rounded-full`}
         />
         <button
           type="submit"
           disabled={loading}
           aria-label="Send"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-white transition duration-200 hover:bg-primary-hover active:scale-90 disabled:opacity-40"
+          className={`${solidButtonClass} flex h-10 w-10 shrink-0 items-center justify-center`}
         >
-          <svg
-            viewBox="0 0 24 24"
-            className="h-4 w-4"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={2.5}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M12 19V5M5 12l7-7 7 7" />
-          </svg>
+          <Icon path="M12 19V5M5 12l7-7 7 7" className="h-4 w-4" />
         </button>
       </form>
     </aside>

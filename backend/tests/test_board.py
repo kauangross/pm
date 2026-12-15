@@ -77,7 +77,6 @@ def test_move_card_across_columns(signed_in):
     assert card_ids_in(board, source) == [b]
     assert card_ids_in(board, target) == [a, c]
 
-    # A position past the end is clamped to the end
     board = signed_in.post(f"/api/cards/{b}/move", json={"column_id": target, "position": 99}).json()
     assert card_ids_in(board, source) == []
     assert card_ids_in(board, target) == [a, c, b]
@@ -93,7 +92,6 @@ def test_delete_card_closes_gap(signed_in):
     assert b not in board["cards"]
     assert stored_positions(column_id) == [0, 1]
 
-    # A new card goes after the remaining ones
     (d,) = add_cards(signed_in, column_id, "D")
     assert stored_positions(column_id) == [0, 1, 2]
     assert card_ids_in(signed_in.get("/api/board").json(), column_id) == [a, c, d]
@@ -105,8 +103,6 @@ def test_rename_column_rejects_empty_title(signed_in):
 
 
 def test_unit_of_work_holds_write_lock_from_first_read(signed_in):
-    # Positions are read before they are written, so no other request may commit in
-    # between: two overlapping creates would otherwise put two cards at one position
     with db.connect() as conn:
         db.get_board_id(conn, "user")
         other = sqlite3.connect(db.DB_PATH, timeout=0)

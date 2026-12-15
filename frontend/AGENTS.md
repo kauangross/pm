@@ -16,7 +16,7 @@ Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4. A single-page Kan
 - `src/components/KanbanColumn.tsx` - droppable column (its `index` staggers the entrance animation) with a title input (saved on blur or Enter; empty reverts), sortable card list and `NewCardForm`
 - `src/components/KanbanCard.tsx` - sortable card with title, details, and Edit and Delete icon buttons shown on hover or focus. The card is also the drag activator node, so Enter or Space on its buttons presses the button instead of starting a keyboard drag. While editing it shows `CardForm` and drops the drag attributes and listeners (dnd-kit's `aria-disabled` would otherwise mark the form as disabled)
 - `src/components/CardForm.tsx` - title and details form used for adding and editing cards (title required)
-- `src/components/styles.tsx` - shared input and pill button classes, the `BrandMark` (SVG of three columns) and the `AssistantOrb` (gradient dot that marks the AI)
+- `src/components/styles.tsx` - shared classes (`fieldClass` without corners, `inputClass`, `solidButtonClass` without size, `primaryButtonClass`, `secondaryButtonClass`), the stroke `Icon`, the `BrandMark` (SVG of three columns) and the `AssistantOrb` (gradient dot that marks the AI)
 - `src/components/KanbanCardPreview.tsx` - card shown in the drag overlay
 - `src/components/NewCardForm.tsx` - "Add a card" button that opens `CardForm`
 
@@ -33,7 +33,7 @@ Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4. A single-page Kan
 
 ## Tests
 
-- Unit (Vitest + Testing Library, jsdom): `src/lib/kanban.test.ts` (moveCard), `src/components/KanbanBoard.test.tsx` (each action sends the right request and renders the returned board; a failed change shows an error and reloads the board), `src/components/App.test.tsx` (sign in and log out), `src/components/ChatSidebar.test.tsx` (reply, board update, history, hide and show, error and retry). `fetch` is mocked; shared fixtures in `src/test/api.ts`. Run with `npm run test:unit`; coverage with `npx vitest run --coverage` (scoped to `src/`)
+- Unit (Vitest + Testing Library, jsdom): `src/lib/kanban.test.ts` (moveCard: up and down in a column, to another column, to the end of a column, unknown ids), `src/components/KanbanBoard.test.tsx` (each action sends the right request and renders the returned board; a failed change shows an error and reloads the board), `src/components/App.test.tsx` (sign in and log out), `src/components/ChatSidebar.test.tsx` (reply, board update, history, hide and show, error and retry). `fetch` is mocked; shared fixtures in `src/test/api.ts`. Run with `npm run test:unit`; coverage with `npx vitest run --coverage` (scoped to `src/`)
 - E2E (Playwright, Chromium): `tests/auth.spec.ts` (wrong password, sign in, reload, log out), `tests/kanban.spec.ts` (load; add, edit, delete, move and rename persist after reload; move with the keyboard; Enter on a card's Edit button opens the form; a move that fails to save goes back with an error; drop into an empty column), `tests/chat.spec.ts` (a chat reply updates the board; `/api/chat` is answered by Playwright route interception, since the container has no API key). Playwright builds the image and runs its own `pm-e2e` container on 127.0.0.1:8001 without a volume, so each run starts with an empty database and real data is never touched. Requires Docker. Run with `npm run test:e2e`
 
 ## Conventions

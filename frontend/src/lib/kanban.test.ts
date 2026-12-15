@@ -11,6 +11,16 @@ describe("moveCard", () => {
     expect(result[0].cardIds).toEqual(["card-2", "card-1"]);
   });
 
+  it("moves a card down within its column", () => {
+    const result = moveCard(baseColumns, "card-1", "card-2");
+    expect(result[0].cardIds).toEqual(["card-2", "card-1"]);
+  });
+
+  it("leaves the board unchanged for unknown ids", () => {
+    expect(moveCard(baseColumns, "card-9", "card-1")).toBe(baseColumns);
+    expect(moveCard(baseColumns, "card-1", "card-9")).toBe(baseColumns);
+  });
+
   it("moves cards to another column", () => {
     const result = moveCard(baseColumns, "card-2", "card-3");
     expect(result[0].cardIds).toEqual(["card-1"]);

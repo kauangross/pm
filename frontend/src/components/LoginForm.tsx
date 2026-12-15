@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { login } from "@/lib/api";
-import { BrandMark, inputClass } from "@/components/styles";
+import { BrandMark, inputClass, solidButtonClass } from "@/components/styles";
 
 type LoginFormProps = {
   onLogin: (username: string) => void;
@@ -61,7 +61,7 @@ export const LoginForm = ({ onLogin }: LoginFormProps) => {
           )}
           <button
             type="submit"
-            className="mt-6 w-full rounded-full bg-primary py-3 text-[15px] font-medium text-white transition duration-200 hover:bg-primary-hover active:scale-[0.98]"
+            className={`${solidButtonClass} mt-6 w-full py-3 text-[15px]`}
           >
             Sign in
           </button>

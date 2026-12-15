@@ -142,4 +142,5 @@ describe("KanbanBoard", () => {
     expect(sentRequests(fetchMock).at(-1)).toEqual(["GET", "/api/board", undefined]);
     expect(within(column("col-1")).getByText("Align roadmap")).toBeInTheDocument();
   });
+
 });

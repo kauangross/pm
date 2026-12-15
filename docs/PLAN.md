@@ -253,3 +253,12 @@ Result: backend 36 passed (2 live), 99% coverage; frontend 15 unit tests, 88% co
   - `moves a card with the keyboard` (4 of 5 runs, only when another test had moved a card into the same column): `scale-[1.03]` on the drag overlay. dnd-kit uses the overlay's rect for collisions, and the scale put its left edge about 3.6px left of the column's cards, so for ArrowRight (`rect.left > collisionRect.left`) the card above qualified and was the closest. Fix: no scale on the overlay
 - [x] Kept the original horizontal geometry (320px chat, 24px padding, 16px gaps): dnd-kit's KeyboardSensor scrolls the board instead of moving the card when the target is past the middle of a scrollable board, and a wider chat put column 3 past it at 1280px
 - [x] Lint, type check and 15 unit tests pass; 9 e2e tests pass in 6 runs in a row on fresh containers
+
+### Cleanup: remove comments and refactor
+
+- [x] Removed every comment and docstring from code, tests and config (kept shebangs and `/// <reference>` directives; `.gitignore` files untouched). The reasons behind non-obvious code stay in this plan and the `AGENTS.md` files
+- [x] `moveCard` rewritten from 106 to 21 lines with the same behavior; new unit tests for moving down within a column and for unknown ids
+- [x] `styles.tsx`: `fieldClass` and `solidButtonClass` replace a `className.replace()` in the chat and two copies of the primary button classes; the stroke `Icon` is shared by the card and the chat
+- [x] `KanbanBoard`: the four handlers that only wrapped `save(api.x(...))` are inlined; the duplicate `active.id === over.id` check is left to `moveCard`
+- [x] Backend: `ai.complete()` and its live test removed (only the test used it; `test_chat_creates_card` still checks the live API); `Operation` type for the AI operations, used by `chat.apply`
+- [x] Backend 34 passed (1 live skipped), 99% coverage; frontend 17 unit tests, 91% coverage

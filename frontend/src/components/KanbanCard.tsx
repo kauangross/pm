@@ -4,6 +4,7 @@ import { CSS } from "@dnd-kit/utilities";
 import clsx from "clsx";
 import type { Card } from "@/lib/kanban";
 import { CardForm } from "@/components/CardForm";
+import { Icon } from "@/components/styles";
 
 type KanbanCardProps = {
   card: Card;
@@ -13,21 +14,6 @@ type KanbanCardProps = {
 
 const iconButtonClass =
   "rounded-full p-1.5 text-muted transition hover:bg-black/5 hover:text-ink";
-
-const Icon = ({ path }: { path: string }) => (
-  <svg
-    viewBox="0 0 24 24"
-    className="h-3.5 w-3.5"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth={2}
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <path d={path} />
-  </svg>
-);
 
 const pencilPath = "M17 3a2.8 2.8 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5Z";
 const trashPath = "M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6";
@@ -44,8 +30,6 @@ export const KanbanCard = ({ card, onEdit, onDelete }: KanbanCardProps) => {
     isDragging,
   } = useSortable({ id: card.id });
 
-  // The card itself is the drag handle: without it, Enter or Space on the Edit and
-  // Delete buttons would start a keyboard drag instead of pressing the button
   const setRef = useCallback(
     (node: HTMLElement | null) => {
       setNodeRef(node);

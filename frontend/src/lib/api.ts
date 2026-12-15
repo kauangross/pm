@@ -12,8 +12,6 @@ export type ChatMessage = { role: "user" | "assistant"; content: string };
 const request = async <T = BoardData>(path: string, method = "GET", body?: unknown): Promise<T> => {
   const response = await send(path, method, body);
   if (!response.ok) {
-    // Sessions live in server memory, so a server restart signs the user out;
-    // reloading brings back the sign in form
     if (response.status === 401) {
       window.location.reload();
     }

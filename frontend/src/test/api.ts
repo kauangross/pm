@@ -11,7 +11,6 @@ export const testBoard: BoardData = {
   },
 };
 
-// Responds to each fetch call with the next board, in order
 export const mockBoardResponses = (...boards: BoardData[]) => {
   const fetchMock = vi.fn();
   for (const board of boards) {
@@ -21,7 +20,6 @@ export const mockBoardResponses = (...boards: BoardData[]) => {
   return fetchMock;
 };
 
-// The requests sent so far, as [method, url, parsed body]
 export const sentRequests = (fetchMock: ReturnType<typeof vi.fn>) =>
   fetchMock.mock.calls.map(([url, init]) => [
     init.method,

@@ -26,5 +26,4 @@ def health():
     return {"status": "ok"}
 
 
-# The frontend export is copied into STATIC_DIR in the Docker image only
 app.mount("/", StaticFiles(directory=STATIC_DIR, html=True, check_dir=False), name="static")

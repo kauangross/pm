@@ -7,7 +7,6 @@ import { KanbanCard } from "@/components/KanbanCard";
 import { NewCardForm } from "@/components/NewCardForm";
 
 type KanbanColumnProps = {
-  // Position on the board, to stagger the entrance animation
   index: number;
   column: Column;
   cards: Card[];
@@ -29,7 +28,6 @@ export const KanbanColumn = ({
   const { setNodeRef, isOver } = useDroppable({ id: column.id });
   const [title, setTitle] = useState(column.title);
 
-  // Save on blur (Enter blurs); an empty title goes back to the saved one
   const saveTitle = () => {
     const trimmed = title.trim();
     if (!trimmed) {

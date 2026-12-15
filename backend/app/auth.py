@@ -10,7 +10,6 @@ USERNAME = "user"
 PASSWORD = "password"
 SESSION_COOKIE = "session"
 
-# token -> username; in memory, so a restart signs everyone out
 sessions: dict[str, str] = {}
 
 router = APIRouter(prefix="/api")
